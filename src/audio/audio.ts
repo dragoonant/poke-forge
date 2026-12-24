@@ -17,9 +17,9 @@ export const AUDIO_MANIFEST: SoundEntry[] = [
     "label": "Card Play",
     "category": "sfx",
     "files": [
-      "./audio/sfx/card-play-1.mp3?v=cf492976",
-      "./audio/sfx/card-play-2.mp3?v=04370df7",
-      "./audio/sfx/card-play-3.mp3?v=8aad1ce7"
+      "./audio/sfx/card-play-1.mp3?v=77288070",
+      "./audio/sfx/card-play-2.mp3?v=f2ee34e6",
+      "./audio/sfx/card-play-3.mp3?v=ae5760d9"
     ]
   },
   {
@@ -27,9 +27,9 @@ export const AUDIO_MANIFEST: SoundEntry[] = [
     "label": "Card Draw",
     "category": "sfx",
     "files": [
-      "./audio/sfx/card-draw-1.mp3?v=6d99a4bb",
-      "./audio/sfx/card-draw-2.mp3?v=aba44d1d",
-      "./audio/sfx/card-draw-3.mp3?v=002ab8b9"
+      "./audio/sfx/card-draw-1.mp3?v=71afb3a3",
+      "./audio/sfx/card-draw-2.mp3?v=abe5a536",
+      "./audio/sfx/card-draw-3.mp3?v=46a36d11"
     ]
   },
   {
@@ -37,9 +37,9 @@ export const AUDIO_MANIFEST: SoundEntry[] = [
     "label": "Energy Attach",
     "category": "sfx",
     "files": [
-      "./audio/sfx/energy-attach-1.mp3?v=64fc13cb",
-      "./audio/sfx/energy-attach-2.mp3?v=8c7e3372",
-      "./audio/sfx/energy-attach-3.mp3?v=a3ef36a9"
+      "./audio/sfx/energy-attach-1.mp3?v=08e77d79",
+      "./audio/sfx/energy-attach-2.mp3?v=2a68ac51",
+      "./audio/sfx/energy-attach-3.mp3?v=bd707883"
     ]
   },
   {
@@ -47,8 +47,8 @@ export const AUDIO_MANIFEST: SoundEntry[] = [
     "label": "Evolution Chime",
     "category": "sfx",
     "files": [
-      "./audio/sfx/evolve-1.mp3?v=7dd3a38d",
-      "./audio/sfx/evolve-2.mp3?v=02214c11"
+      "./audio/sfx/evolve-1.mp3?v=a6dbcc86",
+      "./audio/sfx/evolve-2.mp3?v=34f12174"
     ]
   },
   {
@@ -56,9 +56,9 @@ export const AUDIO_MANIFEST: SoundEntry[] = [
     "label": "Attack Impact",
     "category": "sfx",
     "files": [
-      "./audio/sfx/attack-hit-1.mp3?v=759c4966",
-      "./audio/sfx/attack-hit-2.mp3?v=580a4ef0",
-      "./audio/sfx/attack-hit-3.mp3?v=262ce1bb"
+      "./audio/sfx/attack-hit-1.mp3?v=b42adf5a",
+      "./audio/sfx/attack-hit-2.mp3?v=5dd84232",
+      "./audio/sfx/attack-hit-3.mp3?v=b7212e8c"
     ]
   },
   {
@@ -66,9 +66,9 @@ export const AUDIO_MANIFEST: SoundEntry[] = [
     "label": "Super Effective Hit",
     "category": "sfx",
     "files": [
-      "./audio/sfx/attack-super-1.mp3?v=240f9aed",
-      "./audio/sfx/attack-super-2.mp3?v=b6acfd1e",
-      "./audio/sfx/attack-super-3.mp3?v=6fa1f92c"
+      "./audio/sfx/attack-super-1.mp3?v=13cbecb6",
+      "./audio/sfx/attack-super-2.mp3?v=297362f5",
+      "./audio/sfx/attack-super-3.mp3?v=6ef30cea"
     ]
   },
   {
@@ -76,8 +76,8 @@ export const AUDIO_MANIFEST: SoundEntry[] = [
     "label": "Knock Out",
     "category": "sfx",
     "files": [
-      "./audio/sfx/ko-shatter-1.mp3?v=380c8dc7",
-      "./audio/sfx/ko-shatter-2.mp3?v=10f947d6"
+      "./audio/sfx/ko-shatter-1.mp3?v=db760f46",
+      "./audio/sfx/ko-shatter-2.mp3?v=5fc3bc66"
     ]
   },
   {
@@ -85,8 +85,8 @@ export const AUDIO_MANIFEST: SoundEntry[] = [
     "label": "Prize Claim",
     "category": "sfx",
     "files": [
-      "./audio/sfx/prize-claim-1.mp3?v=a54b5f8f",
-      "./audio/sfx/prize-claim-2.mp3?v=439d6586"
+      "./audio/sfx/prize-claim-1.mp3?v=c9fe0838",
+      "./audio/sfx/prize-claim-2.mp3?v=2d9d1569"
     ]
   },
   {
@@ -94,8 +94,8 @@ export const AUDIO_MANIFEST: SoundEntry[] = [
     "label": "Heal",
     "category": "sfx",
     "files": [
-      "./audio/sfx/heal-1.mp3?v=1a85b4b4",
-      "./audio/sfx/heal-2.mp3?v=d0f8dff8"
+      "./audio/sfx/heal-1.mp3?v=f69f0c6b",
+      "./audio/sfx/heal-2.mp3?v=d0122895"
     ]
   },
   {
@@ -103,8 +103,8 @@ export const AUDIO_MANIFEST: SoundEntry[] = [
     "label": "Deck Shuffle",
     "category": "sfx",
     "files": [
-      "./audio/sfx/shuffle-1.mp3?v=a5c9290a",
-      "./audio/sfx/shuffle-2.mp3?v=bfcb7f97"
+      "./audio/sfx/shuffle-1.mp3?v=98402860",
+      "./audio/sfx/shuffle-2.mp3?v=d2845955"
     ]
   },
   {
@@ -112,8 +112,8 @@ export const AUDIO_MANIFEST: SoundEntry[] = [
     "label": "Coin Flip",
     "category": "sfx",
     "files": [
-      "./audio/sfx/coin-flip-1.mp3?v=610a8f6c",
-      "./audio/sfx/coin-flip-2.mp3?v=1b4b94c1"
+      "./audio/sfx/coin-flip-1.mp3?v=4a35e548",
+      "./audio/sfx/coin-flip-2.mp3?v=e4ce684d"
     ]
   },
   {
@@ -121,9 +121,9 @@ export const AUDIO_MANIFEST: SoundEntry[] = [
     "label": "UI Click",
     "category": "sfx",
     "files": [
-      "./audio/sfx/ui-click-1.mp3?v=12bff547",
-      "./audio/sfx/ui-click-2.mp3?v=a487fa23",
-      "./audio/sfx/ui-click-3.mp3?v=96932d1f"
+      "./audio/sfx/ui-click-1.mp3?v=962790ba",
+      "./audio/sfx/ui-click-2.mp3?v=d0d3685a",
+      "./audio/sfx/ui-click-3.mp3?v=577a2976"
     ]
   },
   {
@@ -131,7 +131,7 @@ export const AUDIO_MANIFEST: SoundEntry[] = [
     "label": "Stadium Lobby / Early Match",
     "category": "music",
     "files": [
-      "./audio/music/music-calm.mp3?v=10d7a168"
+      "./audio/music/music-calm.mp3?v=24186688"
     ]
   },
   {
@@ -139,7 +139,7 @@ export const AUDIO_MANIFEST: SoundEntry[] = [
     "label": "Championship Battle",
     "category": "music",
     "files": [
-      "./audio/music/music-battle.mp3?v=bd82837f"
+      "./audio/music/music-battle.mp3?v=7a2f9d3d"
     ]
   },
   {
@@ -147,7 +147,7 @@ export const AUDIO_MANIFEST: SoundEntry[] = [
     "label": "Final Prize Tension",
     "category": "music",
     "files": [
-      "./audio/music/music-tense.mp3?v=1baa0046"
+      "./audio/music/music-tense.mp3?v=478277ac"
     ]
   },
   {
@@ -155,7 +155,7 @@ export const AUDIO_MANIFEST: SoundEntry[] = [
     "label": "Champion Victory",
     "category": "music",
     "files": [
-      "./audio/music/music-victory.mp3?v=4b2dd95e"
+      "./audio/music/music-victory.mp3?v=ca5aa72e"
     ]
   },
   {
@@ -163,7 +163,7 @@ export const AUDIO_MANIFEST: SoundEntry[] = [
     "label": "Match Defeat",
     "category": "music",
     "files": [
-      "./audio/music/music-defeat.mp3?v=212961c0"
+      "./audio/music/music-defeat.mp3?v=e8a6ee82"
     ]
   }
 ];

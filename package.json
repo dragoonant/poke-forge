@@ -16,9 +16,11 @@
     "audit:cards": "tsx tools/audit-cards.ts",
     "ai:bench": "tsx tools/ai-bench.ts",
     "check:look": "node tools/check-look.mjs",
-    "check:art": "node tools/check-art.mjs"
+    "check:art": "node tools/check-art.mjs",
+    "audio:elevenlabs": "node tools/audio/gen-elevenlabs.mjs"
   },
   "dependencies": {
+    "@elevenlabs/elevenlabs-js": "^2.86.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
