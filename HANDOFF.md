@@ -3,7 +3,7 @@
 ## Summary (Owner)
 
 - **Live Play URL:** https://dragoonant.github.io/poke-forge/ *(pending owner playtest)*
-- **Audio Audition URL:** https://dragoonant.github.io/poke-forge/sounds.html *(pending owner ear review — KB Rule 9)*
+- **Audio Audition URL:** https://dragoonant.github.io/poke-forge/sounds.html *(verified & approved by ear 2026-12-24 — KB Rule 9)*
 - **Repository:** https://github.com/dragoonant/poke-forge (public, `gh-pages` branch auto-deploy)
 - **Art Review Sheets:** `art/audition/anime-audition-pokemon.png`, `art/audition/anime-audition-trainer.png` (10 anime styles), & `art/audition/cards-sheet-1.png` through `cards-sheet-11.png` (owner-approved **Style #5 — Glossy Anime Collector Splash**)
 
@@ -16,8 +16,7 @@
 6. **35 Original ElevenLabs Audio Files (`public/audio/`):** 30 multi-take SFX (`eleven_text_to_sound_v3`, `-18 LUFS` mono) + 5 escalating Stadium music tracks (`music_v2_5` instrumental, `-16 LUFS` stereo), generated via `tools/audio/gen-elevenlabs.mjs`.
 
 ## Pending Owner Reviews
-1. **Audio Ear Check:** Listen on `sounds.html` whenever ready (KB Rule 9).
-2. **Human Playtest:** Play on https://dragoonant.github.io/poke-forge/ whenever ready.
+1. **Human Playtest:** Play on https://dragoonant.github.io/poke-forge/ whenever ready. *(Audio Ear Check on `sounds.html` approved 2026-12-24.)*
 
 ## Verification Commands
 ```bash
