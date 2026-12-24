@@ -48,7 +48,7 @@ test.describe('Poke Forge Real-Browser Gates (Rules 8, 22, 24, 28-34)', () => {
     await expect(page.getByTestId('battle-arena')).toBeVisible();
 
     // Complete setup (Active, Bench, and optional Mulligan draw)
-    for (let step = 0; step < 6; step++) {
+    for (let step = 0; step < 14; step++) {
       const s = await page.evaluate(() => (window as any).__pokeForge?.getStateSummary());
       if (s && s.turn >= 1) break;
       const modal = page.getByTestId('pending-modal');
@@ -64,7 +64,7 @@ test.describe('Poke Forge Real-Browser Gates (Rules 8, 22, 24, 28-34)', () => {
           await modal.locator('.pf-modal-body button').first().click();
         }
       }
-      await page.waitForTimeout(250);
+      await page.waitForTimeout(300);
     }
 
     // Wait for Turn 1 (after opening coin flip & 6 Prizes dealt)
@@ -116,7 +116,7 @@ test.describe('Poke Forge Real-Browser Gates (Rules 8, 22, 24, 28-34)', () => {
     await page.getByTestId('start-duel-btn').click();
 
     // Finish setup (Active, Bench, and optional Mulligan draw)
-    for (let step = 0; step < 5; step++) {
+    for (let step = 0; step < 14; step++) {
       const s = await page.evaluate(() => (window as any).__pokeForge?.getStateSummary());
       if (s && s.turn >= 1) break;
       const modal = page.getByTestId('pending-modal');
@@ -133,7 +133,7 @@ test.describe('Poke Forge Real-Browser Gates (Rules 8, 22, 24, 28-34)', () => {
           await modal.locator('.pf-modal-body button').first().click();
         }
       }
-      await page.waitForTimeout(250);
+      await page.waitForTimeout(300);
     }
     // Wait until turn >= 1 and human's turn
     await page.waitForFunction(() => {
@@ -179,5 +179,180 @@ test.describe('Poke Forge Real-Browser Gates (Rules 8, 22, 24, 28-34)', () => {
       );
     }
     expect(errors).toEqual([]);
+  });
+
+  test('Opening screen shows all 4 mode cards and footer without horizontal clipping across tablet, desktop, and mobile', async ({ page }) => {
+    // First start a quick duel so Continue Match card is visible on the title screen
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('/');
+    await page.getByTestId('open-quick-duel').click();
+    await page.getByTestId('start-duel-btn').click();
+    await expect(page.getByTestId('battle-arena')).toBeVisible();
+    await page.reload();
+    await expect(page.getByTestId('continue-card')).toBeVisible();
+
+    const titleViewports = [
+      { name: 'ipad-landscape', width: 1024, height: 768, expectAllAboveFold: true },
+      { name: 'tablet-compact', width: 900, height: 675, expectAllAboveFold: true },
+      { name: 'desktop-hd', width: 1280, height: 720, expectAllAboveFold: true },
+      { name: 'phone-portrait', width: 390, height: 844, expectAllAboveFold: false },
+      { name: 'phone-landscape', width: 844, height: 390, expectAllAboveFold: false },
+    ];
+
+    for (const vp of titleViewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.waitForTimeout(80);
+      const overflow = await page.evaluate(() => ({
+        scrollW: document.documentElement.scrollWidth,
+        clientW: document.documentElement.clientWidth,
+        screenScrollW: document.querySelector('.pf-screen')?.scrollWidth ?? 0,
+        screenClientW: document.querySelector('.pf-screen')?.clientWidth ?? 0,
+      }));
+      expect(overflow.scrollW, `${vp.name} doc horizontal overflow`).toBeLessThanOrEqual(overflow.clientW + 1);
+      expect(overflow.screenScrollW, `${vp.name} .pf-screen horizontal overflow`).toBeLessThanOrEqual(overflow.screenClientW + 1);
+
+      const cards = page.locator('.pf-mode-card');
+      await expect(cards).toHaveCount(4);
+      for (let i = 0; i < 4; i++) {
+        const box = await cards.nth(i).boundingBox();
+        expect(box, `${vp.name} mode card ${i} box`).not.toBeNull();
+        expect(box!.x, `${vp.name} mode card ${i} left`).toBeGreaterThanOrEqual(0);
+        expect(box!.x + box!.width, `${vp.name} mode card ${i} right`).toBeLessThanOrEqual(vp.width + 1);
+        if (vp.expectAllAboveFold) {
+          expect(box!.y + box!.height, `${vp.name} mode card ${i} bottom`).toBeLessThanOrEqual(vp.height + 1);
+        }
+      }
+
+      if (vp.expectAllAboveFold) {
+        const footerBox = await page.locator('.pf-footer-notice').boundingBox();
+        expect(footerBox).not.toBeNull();
+        expect(footerBox!.y + footerBox!.height, `${vp.name} footer bottom`).toBeLessThanOrEqual(vp.height + 1);
+      }
+
+      if (vp.name === 'ipad-landscape' || vp.name === 'phone-portrait') {
+        await page.screenshot({ path: `e2e-out/title-${vp.name}.png` });
+      }
+    }
+  });
+
+  test('Drag-to-play from hand, mouse hover zoom, and touch tap-and-hold zoom without stuck overlay', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto('/');
+    await page.getByTestId('open-quick-duel').click();
+    await page.getByTestId('start-duel-btn').click();
+    await expect(page.getByTestId('battle-arena')).toBeVisible();
+
+    // Complete setup modals (including optional mulligan)
+    for (let step = 0; step < 14; step++) {
+      const s = await page.evaluate(() => (window as any).__pokeForge?.getStateSummary());
+      if (s && s.turn >= 1) break;
+      const modal = page.getByTestId('pending-modal');
+      if (await modal.isVisible().catch(() => false)) {
+        const gridItem = modal.locator('.pf-grid-item').first();
+        const confirmBtn = page.getByTestId('pending-confirm-btn');
+        if (await confirmBtn.isVisible().catch(() => false)) {
+          if (await confirmBtn.isDisabled()) {
+            await gridItem.click();
+          }
+          await confirmBtn.click();
+        } else {
+          await modal.locator('.pf-modal-body button').first().click();
+        }
+      }
+      await page.waitForTimeout(300);
+    }
+
+    // Wait for human's Main Phase
+    await page.waitForFunction(() => {
+      const s = (window as any).__pokeForge?.getStateSummary();
+      return s && s.turn >= 1 && s.activeSeat === 0;
+    }, { timeout: 20000 });
+    await page.waitForTimeout(900);
+
+    // Move mouse to neutral corner
+    await page.mouse.move(4, 4);
+    await expect(page.getByTestId('card-zoom')).toHaveCount(0);
+
+    const playableCards = page.locator('[data-testid="player-hand"] .pf-hand-card-wrap.playable-card .pf-card');
+    const playableCount = await playableCards.count();
+    expect(playableCount).toBeGreaterThan(0);
+
+    const firstPlayable = playableCards.first();
+    const beforeTap = await page.evaluate(() => (window as any).__pokeForge.getStateSummary());
+
+    // 1) Short touch tap on playable hand card: must NOT play and must NOT zoom!
+    await firstPlayable.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      el.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false, pointerType: 'touch', pointerId: 11, clientX: cx, clientY: cy }));
+      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', pointerId: 11, clientX: cx, clientY: cy, isPrimary: true }));
+      window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch', pointerId: 11, clientX: cx, clientY: cy, isPrimary: true }));
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: cx, clientY: cy }));
+    });
+    await page.waitForTimeout(120);
+    await expect(page.getByTestId('card-zoom')).toHaveCount(0);
+    const afterTap = await page.evaluate(() => (window as any).__pokeForge.getStateSummary());
+    expect(afterTap.actionCount).toBe(beforeTap.actionCount);
+
+    // 2) Touch tap-and-hold (~420ms) on a card: zooms while held, disappears immediately on pointerup, does NOT play!
+    await firstPlayable.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', pointerId: 12, clientX: cx, clientY: cy, isPrimary: true }));
+    });
+    await page.waitForTimeout(450);
+    await expect(page.getByTestId('card-zoom')).toBeVisible();
+    await page.evaluate(() => {
+      window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch', pointerId: 12, clientX: 500, clientY: 650, isPrimary: true }));
+    });
+    await page.waitForTimeout(80);
+    await expect(page.getByTestId('card-zoom')).toHaveCount(0);
+    const afterHold = await page.evaluate(() => (window as any).__pokeForge.getStateSummary());
+    expect(afterHold.actionCount).toBe(beforeTap.actionCount);
+
+    // 3) Mouse hover over Active Pokémon zooms in, mouse leave dismisses
+    const myActiveCard = page.locator('.my-active .pf-card').first();
+    const activeBox = await myActiveCard.boundingBox();
+    expect(activeBox).not.toBeNull();
+    await page.mouse.move(activeBox!.x + activeBox!.width / 2, activeBox!.y + activeBox!.height / 2);
+    await expect(page.getByTestId('card-zoom')).toBeVisible();
+    await page.mouse.move(4, 4);
+    await expect(page.getByTestId('card-zoom')).toHaveCount(0);
+
+    // 4) Touch drag playable hand card onto battlefield (or highlighted Pokémon target) DOES play it with zero stuck zoom!
+    const cardBox = await firstPlayable.boundingBox();
+    const courtBox = await page.getByTestId('battlefield-court').boundingBox();
+    expect(cardBox).not.toBeNull();
+    expect(courtBox).not.toBeNull();
+
+    const startX = cardBox!.x + cardBox!.width / 2;
+    const startY = cardBox!.y + cardBox!.height / 2;
+
+    // Start touch drag and move past 10px threshold to reveal legal targets
+    await firstPlayable.evaluate((el, { sx, sy }) => {
+      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', pointerId: 13, clientX: sx, clientY: sy, isPrimary: true }));
+      window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'touch', pointerId: 13, clientX: sx, clientY: sy - 40, isPrimary: true }));
+    }, { sx: startX, sy: startY });
+    await page.waitForTimeout(80);
+
+    // If a specific Pokémon is highlighted as a legal target (Energy/Tool/Evolution), drop on it; otherwise drop on battlefield court
+    const legalTarget = page.locator('.pf-slot.target-legal').first();
+    const dropBox = (await legalTarget.count()) > 0 ? await legalTarget.boundingBox() : courtBox;
+    const endX = dropBox!.x + dropBox!.width / 2;
+    const endY = dropBox!.y + dropBox!.height / 2;
+
+    await page.evaluate(({ ex, ey }) => {
+      window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'touch', pointerId: 13, clientX: ex, clientY: ey, isPrimary: true }));
+      window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch', pointerId: 13, clientX: ex, clientY: ey, isPrimary: true }));
+    }, { ex: endX, ey: endY });
+    await page.waitForTimeout(200);
+
+    const afterDrag = await page.evaluate(() => (window as any).__pokeForge.getStateSummary());
+    expect(afterDrag.actionCount).toBeGreaterThan(beforeTap.actionCount);
+    // Crucial: CardZoom must NOT remain stuck over the board or over any opened PendingModal!
+    await expect(page.getByTestId('card-zoom')).toHaveCount(0);
+    await page.screenshot({ path: 'e2e-out/after-drag-1024.png' });
   });
 });

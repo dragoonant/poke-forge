@@ -5,24 +5,27 @@ import { EnergyIcon } from './EnergyIcon';
 import { getTypePalette } from './typeTheme';
 import type { PokemonInPlay } from '../engine/types';
 
+export type ZoomSource = 'hover' | 'touch-hold';
+
 export interface ZoomState {
   cardId: string;
   rect: DOMRect;
   pokemon?: PokemonInPlay;
   maxHp?: number;
-  pinned?: boolean;
+  source?: ZoomSource;
 }
 
 interface CardZoomProps {
   zoom: ZoomState | null;
-  onClose?: () => void;
 }
 
 /**
  * Rule 32: Enlarges card IN PLACE right where it sits (clamped to viewport,
  * hand cards grow upward), never pinned to a fixed side panel.
+ * On touch tap-and-hold, offsets away from the held card when space permits
+ * so the player's finger does not obscure the card text.
  */
-export const CardZoom: React.FC<CardZoomProps> = ({ zoom, onClose }) => {
+export const CardZoom: React.FC<CardZoomProps> = ({ zoom }) => {
   if (!zoom) return null;
   const def = getCard(zoom.cardId);
   const artUrl = getCardArtUrl(zoom.cardId);
@@ -32,19 +35,37 @@ export const CardZoom: React.FC<CardZoomProps> = ({ zoom, onClose }) => {
 
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
-  const W = 290;
-  const estH = 398;
+  const W = Math.min(290, vw - 20);
+  const estH = Math.min(398, vh - 20);
 
-  // Position anchored directly to card center, growing upward if near bottom (hand cards!)
   let left = zoom.rect.left + zoom.rect.width / 2 - W / 2;
   let top = zoom.rect.top > vh * 0.52 ? zoom.rect.bottom - estH : zoom.rect.top;
+
+  if (zoom.source === 'touch-hold') {
+    if (zoom.rect.top > vh * 0.52) {
+      // Bottom/hand cards: place above the held card so the finger stays clear
+      top = zoom.rect.top - estH - 12;
+    } else if (zoom.rect.right + 14 + W <= vw - 10) {
+      // Enough room to the right of the held card
+      left = zoom.rect.right + 14;
+      top = zoom.rect.top + zoom.rect.height / 2 - estH / 2;
+    } else if (zoom.rect.left - 14 - W >= 10) {
+      // Enough room to the left of the held card
+      left = zoom.rect.left - 14 - W;
+      top = zoom.rect.top + zoom.rect.height / 2 - estH / 2;
+    } else if (zoom.rect.top >= estH + 20) {
+      top = zoom.rect.top - estH - 12;
+    } else {
+      top = zoom.rect.bottom + 12;
+    }
+  }
 
   left = Math.max(10, Math.min(vw - W - 10, left));
   top = Math.max(10, Math.min(vh - estH - 10, top));
 
   return (
     <div
-      className={`pf-zoom-layer${zoom.pinned ? ' interactive' : ''}`}
+      className="pf-zoom-layer"
       style={
         {
           left,
@@ -54,7 +75,6 @@ export const CardZoom: React.FC<CardZoomProps> = ({ zoom, onClose }) => {
         } as React.CSSProperties
       }
       data-testid="card-zoom"
-      onClick={zoom.pinned ? onClose : undefined}
     >
       <div
         className="pf-zoom-art"
@@ -76,19 +96,6 @@ export const CardZoom: React.FC<CardZoomProps> = ({ zoom, onClose }) => {
           >
             <EnergyIcon type={resolvedType} size={48} />
           </div>
-        )}
-        {zoom.pinned && onClose && (
-          <button
-            type="button"
-            className="pf-zoom-lens"
-            style={{ width: 26, height: 26, top: 8, right: 8 }}
-            onClick={e => {
-              e.stopPropagation();
-              onClose();
-            }}
-          >
-            ✕
-          </button>
         )}
       </div>
 

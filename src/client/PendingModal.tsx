@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getCard } from '../data/index';
 import { CardFace } from './CardFace';
+import type { ZoomSource } from './CardZoom';
 import type { GameState, PendingDecision, PlayerAction, PokemonInPlay } from '../engine/types';
 import { query } from '../engine/index';
 
@@ -8,7 +9,8 @@ interface PendingModalProps {
   state: GameState;
   pending: PendingDecision;
   onAction: (action: PlayerAction) => void;
-  onZoom: (cardId: string, rect: DOMRect, pokemon?: PokemonInPlay) => void;
+  onHoverZoom: (cardId: string, rect: DOMRect, pokemon?: PokemonInPlay, maxHp?: number, source?: ZoomSource) => void;
+  onHoverLeave: () => void;
 }
 
 /**
@@ -17,7 +19,7 @@ interface PendingModalProps {
  * - Every pick confirms with a named action button (never bare "OK")
  * - Includes "Hide — Check Board" peek button + floating restore pill
  */
-export const PendingModal: React.FC<PendingModalProps> = ({ state, pending, onAction, onZoom }) => {
+export const PendingModal: React.FC<PendingModalProps> = ({ state, pending, onAction, onHoverZoom, onHoverLeave }) => {
   const [hidden, setHidden] = useState(false);
   const [selectedUids, setSelectedUids] = useState<string[]>([]);
   const [selectedPrizes, setSelectedPrizes] = useState<number[]>([]);
@@ -70,7 +72,11 @@ export const PendingModal: React.FC<PendingModalProps> = ({ state, pending, onAc
                 className={`pf-grid-item ${selectedUids.includes(c.uid) ? 'selected' : ''}`}
                 onClick={() => toggleUid(c.uid, 1)}
               >
-                <CardFace cardId={c.cardId} showZoomLens onZoom={onZoom} />
+                <CardFace
+                  cardId={c.cardId}
+                  onHoverEnter={(id, r, m, src) => onHoverZoom(id, r, m, undefined, src)}
+                  onHoverLeave={onHoverLeave}
+                />
               </div>
             ))}
         </div>
@@ -96,7 +102,11 @@ export const PendingModal: React.FC<PendingModalProps> = ({ state, pending, onAc
                   className={`pf-grid-item ${isSel ? 'selected' : ''}`}
                   onClick={() => onAction({ type: 'SETUP_TOGGLE_BENCH', seat: s, cardUid: c.uid })}
                 >
-                  <CardFace cardId={c.cardId} showZoomLens onZoom={onZoom} />
+                  <CardFace
+                  cardId={c.cardId}
+                  onHoverEnter={(id, r, m, src) => onHoverZoom(id, r, m, undefined, src)}
+                  onHoverLeave={onHoverLeave}
+                />
                 </div>
               );
             })}
@@ -145,7 +155,11 @@ export const PendingModal: React.FC<PendingModalProps> = ({ state, pending, onAc
                   className={`pf-grid-item ${isSel ? 'selected' : ''} ${!isValid ? 'invalid' : ''}`}
                   onClick={() => isValid && toggleUid(c.uid, pending.max)}
                 >
-                  <CardFace cardId={c.cardId} showZoomLens onZoom={onZoom} />
+                  <CardFace
+                  cardId={c.cardId}
+                  onHoverEnter={(id, r, m, src) => onHoverZoom(id, r, m, undefined, src)}
+                  onHoverLeave={onHoverLeave}
+                />
                 </div>
               );
             })}
@@ -178,8 +192,10 @@ export const PendingModal: React.FC<PendingModalProps> = ({ state, pending, onAc
                 cardId={loc.pokemon.cardId}
                 pokemon={loc.pokemon}
                 maxHp={query.effectiveMaxHp(state, loc.seat, loc.pokemon)}
-                showZoomLens
-                onZoom={onZoom}
+                onHoverEnter={(id, r, m, src) =>
+                  onHoverZoom(id, r, m, query.effectiveMaxHp(state, loc.seat, loc.pokemon), src)
+                }
+                onHoverLeave={onHoverLeave}
               />
             </div>
           ))}
@@ -209,7 +225,11 @@ export const PendingModal: React.FC<PendingModalProps> = ({ state, pending, onAc
               className={`pf-grid-item ${selectedUids.includes(e.uid) ? 'selected' : ''}`}
               onClick={() => toggleUid(e.uid, pending.max)}
             >
-              <CardFace cardId={e.cardId} showZoomLens onZoom={onZoom} />
+              <CardFace
+                cardId={e.cardId}
+                onHoverEnter={(id, r, m, src) => onHoverZoom(id, r, m, undefined, src)}
+                onHoverLeave={onHoverLeave}
+              />
             </div>
           ))}
         </div>
@@ -265,8 +285,10 @@ export const PendingModal: React.FC<PendingModalProps> = ({ state, pending, onAc
                       cardId={loc.pokemon.cardId}
                       pokemon={loc.pokemon}
                       maxHp={query.effectiveMaxHp(state, loc.seat, loc.pokemon)}
-                      showZoomLens
-                      onZoom={onZoom}
+                      onHoverEnter={(id, r, m, src) =>
+                        onHoverZoom(id, r, m, query.effectiveMaxHp(state, loc.seat, loc.pokemon), src)
+                      }
+                      onHoverLeave={onHoverLeave}
                     />
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
@@ -361,8 +383,10 @@ export const PendingModal: React.FC<PendingModalProps> = ({ state, pending, onAc
                 cardId={loc.pokemon.cardId}
                 pokemon={loc.pokemon}
                 maxHp={query.effectiveMaxHp(state, loc.seat, loc.pokemon)}
-                showZoomLens
-                onZoom={onZoom}
+                onHoverEnter={(id, r, m, src) =>
+                  onHoverZoom(id, r, m, query.effectiveMaxHp(state, loc.seat, loc.pokemon), src)
+                }
+                onHoverLeave={onHoverLeave}
               />
             </div>
           ))}
@@ -389,7 +413,7 @@ export const PendingModal: React.FC<PendingModalProps> = ({ state, pending, onAc
         {confirmLabel && (
           <div className="pf-modal-foot">
             <span style={{ fontSize: 12, color: '#94a3b8' }}>
-              Click the ⌕ lens on any card to inspect full stats without selecting.
+              Hover (or tap &amp; hold on touch) any card to inspect full stats.
             </span>
             <button
               type="button"

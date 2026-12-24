@@ -5,7 +5,7 @@
  * contains text-magnet nouns, negations, or banned style/franchise terms.
  */
 import fs from 'node:fs';
-import { AUDITION_STYLES, DEFAULT_STYLE_ID, SUBJECT_BY_NAME } from './subjects.mjs';
+import { ANIME_STYLES, AUDITION_STYLES, DEFAULT_STYLE_ID, SUBJECT_BY_NAME } from './subjects.mjs';
 
 const cardsTs = fs.readFileSync('src/data/cards.generated.ts', 'utf8');
 const jsonText = cardsTs.slice(cardsTs.indexOf('= [') + 2, cardsTs.lastIndexOf(']') + 1);
@@ -22,7 +22,7 @@ const BANNED_PATTERNS = [
 
 const errors = [];
 
-// 1. Check all audition styles
+// 1. Check all audition styles (v1 + v2 anime)
 for (const st of AUDITION_STYLES) {
   for (const b of BANNED_PATTERNS) {
     if (b.re.test(st.clause)) {
@@ -30,8 +30,18 @@ for (const st of AUDITION_STYLES) {
     }
   }
 }
+for (const st of ANIME_STYLES) {
+  const combined = `${st.prefix}, ${st.suffix}`;
+  for (const b of BANNED_PATTERNS) {
+    if (b.re.test(combined)) {
+      errors.push(`Anime Style ${st.id} (${st.name}) failed lint (${b.why}): matched ${b.re}`);
+    }
+  }
+}
 
-const activeStyle = AUDITION_STYLES.find(s => s.id === DEFAULT_STYLE_ID);
+const activeStyle =
+  ANIME_STYLES.find(s => s.id === DEFAULT_STYLE_ID) ||
+  AUDITION_STYLES.find(s => s.id === DEFAULT_STYLE_ID);
 if (!activeStyle) errors.push(`DEFAULT_STYLE_ID ${DEFAULT_STYLE_ID} not found`);
 
 // 2. Check every card in the game has a clean subject clause
@@ -41,7 +51,10 @@ for (const name of uniqueNames) {
     errors.push(`Missing visual subject clause for card: "${name}"`);
     continue;
   }
-  const full = `${subj}, ${activeStyle.clause}`;
+  const full =
+    'prefix' in activeStyle
+      ? `${activeStyle.prefix}, ${subj}, ${activeStyle.suffix}`
+      : `${subj}, ${activeStyle.clause}`;
   if (full.length > 900) {
     errors.push(`Prompt for "${name}" exceeds 900 chars (${full.length})`);
   }

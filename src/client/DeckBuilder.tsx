@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { CARDS_LIST, DECKS_LIST, getCard, validateDeckList } from '../data/index';
 import { CardFace } from './CardFace';
+import type { ZoomSource } from './CardZoom';
 import type { CustomDeckRecord } from './storage';
 import type { CardSupertype, DeckEntry, EnergyType } from '../engine/types';
 
@@ -8,7 +9,8 @@ interface DeckBuilderProps {
   customDecks: CustomDeckRecord[];
   onSaveCustomDecks: (decks: CustomDeckRecord[]) => void;
   onBack: () => void;
-  onZoom: (cardId: string, rect: DOMRect) => void;
+  onHoverZoom: (cardId: string, rect: DOMRect, source?: ZoomSource) => void;
+  onHoverLeave: () => void;
 }
 
 const ENERGY_FILTERS: ('All' | EnergyType)[] = [
@@ -19,7 +21,8 @@ export const DeckBuilder: React.FC<DeckBuilderProps> = ({
   customDecks,
   onSaveCustomDecks,
   onBack,
-  onZoom,
+  onHoverZoom,
+  onHoverLeave,
 }) => {
   const [deckName, setDeckName] = useState('My Championship Deck');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -220,7 +223,12 @@ export const DeckBuilder: React.FC<DeckBuilderProps> = ({
             {entries.map(e => (
               <div key={e.cardId} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <div className="pf-grid-item">
-                  <CardFace cardId={e.cardId} countBadge={e.count} showZoomLens onZoom={onZoom} />
+                  <CardFace
+                    cardId={e.cardId}
+                    countBadge={e.count}
+                    onHoverEnter={(id, r, _m, src) => onHoverZoom(id, r, src)}
+                    onHoverLeave={onHoverLeave}
+                  />
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'center', gap: 6 }}>
                   <button
@@ -283,7 +291,12 @@ export const DeckBuilder: React.FC<DeckBuilderProps> = ({
             return (
               <div key={card.id} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <div className="pf-grid-item" onClick={() => adjustCard(card.id, 1)}>
-                  <CardFace cardId={card.id} countBadge={cur > 0 ? cur : undefined} showZoomLens onZoom={onZoom} />
+                  <CardFace
+                    cardId={card.id}
+                    countBadge={cur > 0 ? cur : undefined}
+                    onHoverEnter={(id, r, _m, src) => onHoverZoom(id, r, src)}
+                    onHoverLeave={onHoverLeave}
+                  />
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'center', gap: 6 }}>
                   <button type="button" className="pf-btn pf-btn-sm" disabled={cur === 0} onClick={() => adjustCard(card.id, -1)}>−</button>
@@ -305,7 +318,11 @@ export const DeckBuilder: React.FC<DeckBuilderProps> = ({
             </div>
             <div className="pf-modal-body" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
               <div style={{ width: 170, height: 238 }}>
-                <CardFace cardId={confirmRemoveId} showZoomLens onZoom={onZoom} />
+                <CardFace
+                  cardId={confirmRemoveId}
+                  onHoverEnter={(id, r, _m, src) => onHoverZoom(id, r, src)}
+                  onHoverLeave={onHoverLeave}
+                />
               </div>
               <div style={{ fontSize: 13, color: '#cbd5e1', textAlign: 'center' }}>
                 Remove {getCard(confirmRemoveId).name} from {deckName}?

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { DECKS_BY_ID, DECKS_LIST } from '../data/index';
 import { createCup } from '../engine/cup';
 import { CardFace } from './CardFace';
+import type { ZoomSource } from './CardZoom';
 import type { CustomDeckRecord } from './storage';
 import type { CupState } from '../engine/types';
 
@@ -12,7 +13,8 @@ interface CupScreenProps {
   onPlayCurrentRound: (cup: CupState) => void;
   onAbandonCup: () => void;
   onBack: () => void;
-  onZoom: (cardId: string, rect: DOMRect) => void;
+  onHoverZoom: (cardId: string, rect: DOMRect, source?: ZoomSource) => void;
+  onHoverLeave: () => void;
 }
 
 export const CupScreen: React.FC<CupScreenProps> = ({
@@ -22,7 +24,8 @@ export const CupScreen: React.FC<CupScreenProps> = ({
   onPlayCurrentRound,
   onAbandonCup,
   onBack,
-  onZoom,
+  onHoverZoom,
+  onHoverLeave,
 }) => {
   const [selectedDeckId, setSelectedDeckId] = useState(DECKS_LIST[0].id);
 
@@ -73,7 +76,11 @@ export const CupScreen: React.FC<CupScreenProps> = ({
                     }}
                   >
                     <div style={{ width: 64, height: 90, flexShrink: 0 }}>
-                      <CardFace cardId={d.featuredCardId} showZoomLens onZoom={onZoom} />
+                      <CardFace
+                        cardId={d.featuredCardId}
+                        onHoverEnter={(id, r, _m, src) => onHoverZoom(id, r, src)}
+                        onHoverLeave={onHoverLeave}
+                      />
                     </div>
                     <div>
                       <div style={{ fontWeight: 800, fontSize: 14 }}>{d.name}</div>
@@ -100,7 +107,11 @@ export const CupScreen: React.FC<CupScreenProps> = ({
                     }}
                   >
                     <div style={{ width: 64, height: 90, flexShrink: 0 }}>
-                      <CardFace cardId={cd.cards[0]?.cardId || 'TWM-130'} showZoomLens onZoom={onZoom} />
+                      <CardFace
+                        cardId={cd.cards[0]?.cardId || 'TWM-130'}
+                        onHoverEnter={(id, r, _m, src) => onHoverZoom(id, r, src)}
+                        onHoverLeave={onHoverLeave}
+                      />
                     </div>
                     <div>
                       <div style={{ fontWeight: 800, fontSize: 14 }}>{cd.name}</div>
@@ -178,7 +189,11 @@ export const CupScreen: React.FC<CupScreenProps> = ({
                     }}
                   >
                     <div style={{ width: 72, height: 100, flexShrink: 0 }}>
-                      <CardFace cardId={oppDeck?.featuredCardId || 'TWM-130'} showZoomLens onZoom={onZoom} />
+                      <CardFace
+                        cardId={oppDeck?.featuredCardId || 'TWM-130'}
+                        onHoverEnter={(id, r, _m, src) => onHoverZoom(id, r, src)}
+                        onHoverLeave={onHoverLeave}
+                      />
                     </div>
                     <div>
                       <div style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', color: '#7dd3fc' }}>

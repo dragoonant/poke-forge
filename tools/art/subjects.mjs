@@ -60,8 +60,72 @@ export const AUDITION_STYLES = [
   },
 ];
 
-/** Default locked style (Style A — Modern Championship Painted Cel) selected after 10-style audition + 3-card sample QC; all 10 saved for morning owner review. */
-export const DEFAULT_STYLE_ID = 'A';
+/** Round 2 (M10): 10 Cute & Authentic 2D Japanese Anime Styles (prefix + suffix steer FLUX strongly to 2D anime). */
+export const ANIME_STYLES = [
+  {
+    id: '1',
+    name: '90s Hand-Tinted Anime Watercolor',
+    prefix: 'authentic 1990s Japanese monster adventure anime watercolor illustration, charming cute rounded character design, big glossy expressive anime eyes',
+    suffix: 'delicate fine sepia-black ink outlines, bright luminous transparent watercolor washes, crisp white specular highlights, sunny cheerful palette, flat 2D hand-drawn aesthetic, wordless and untitled, full-bleed',
+  },
+  {
+    id: '2',
+    name: 'Saturday-Morning Anime TV Cel',
+    prefix: 'vibrant modern 2D Japanese television anime cel illustration, cute appealing expressive anime proportions, large sparkling eyes',
+    suffix: 'crisp uniform dark ink linework, clean two-tone flat cel shading, bright saturated daytime colors, cheerful sunny sky glow, pure 2D hand-drawn anime aesthetic, wordless and untitled, full-bleed',
+  },
+  {
+    id: '3',
+    name: 'Chibi-Charmed Adventure Anime',
+    prefix: 'adorable slightly chibi stylized 2D Japanese anime illustration, endearing round cute silhouette, huge twinkling expressive eyes, soft rosy cheek highlights',
+    suffix: 'warm colored ink outlines, vibrant pastel-bright cel shading, whimsical floating golden sparkles, joyful sunlit adventure atmosphere, pure 2D anime art, wordless and untitled, full-bleed',
+  },
+  {
+    id: '4',
+    name: 'Pastel Candy-Pop Anime Art',
+    prefix: 'charming bright pastel 2D Japanese anime character illustration, sweet cute expressive face, luminous sparkling anime eyes',
+    suffix: 'smooth soft colored linework, dreamy turquoise lavender and peach cel gradients, floating starlight sparkles, crisp airy luminous backdrop, 2D anime illustration, wordless and untitled, full-bleed',
+  },
+  {
+    id: '5',
+    name: 'Glossy Anime Collector Splash',
+    prefix: 'polished vibrant 2D Japanese anime collector illustration, cute heroic stylized character proportions, radiant jewel-like anime eyes',
+    suffix: 'razor-clean slender ink lineart, crisp multi-step bright cel shading with luminous rim glow, dazzling colorful elemental sparkles, dynamic upbeat energy, 2D anime art, wordless and untitled, full-bleed',
+  },
+  {
+    id: '6',
+    name: 'Copic Marker Manga Color Art',
+    prefix: 'charming hand-drawn Japanese anime illustration colored with vibrant alcohol markers, adorable expressive face, sparkling anime eyes',
+    suffix: 'lively expressive ink pen linework, smooth bright layered marker washes, crisp white gel-pen highlight dots, warm sunny handmade charm, 2D illustrated art, wordless and untitled, full-bleed',
+  },
+  {
+    id: '7',
+    name: 'Sunlit Anime Movie Frame',
+    prefix: 'gorgeous 2D Japanese animated adventure movie illustration, adorable lively character design, big expressive joyful anime eyes',
+    suffix: 'hand-drawn soft cel-shaded character over a lush painterly sunlit sky and meadow backdrop, gentle golden sunbeams and airy clouds, heartwarming anime cinema aesthetic, wordless and untitled, full-bleed',
+  },
+  {
+    id: '8',
+    name: 'Bold Kawaii Sticker-Pop Cel',
+    prefix: 'super cute bold thick-outlined 2D kawaii Japanese anime illustration, playful chunky rounded proportions, big adorable gleaming eyes',
+    suffix: 'crisp bold dark contour lines, punchy vibrant flat pop-art cel colors, sparkling little stars and bright energetic highlights, charming mascot aesthetic, wordless and untitled, full-bleed',
+  },
+  {
+    id: '9',
+    name: 'Soft Pastel Pencil-Watercolor Anime',
+    prefix: 'sweet heartwarming 2D Japanese anime watercolor and colored-pencil illustration, cute gentle proportions, bright innocent anime eyes',
+    suffix: 'delicate warm brown pencil-ink linework, soft blooming pastel pigment washes, twinkling sunlit pollen motes, cozy gentle fairy-tale charm, wordless and untitled, full-bleed',
+  },
+  {
+    id: '10',
+    name: 'Crisp Neo-Retro Arcade Anime Cel',
+    prefix: 'energetic crisp 2D Japanese arcade anime character illustration, cute confident stylized pose, bright expressive anime eyes',
+    suffix: 'razor-sharp clean black lineart, vivid bold saturated cel color blocks, snappy electric rim highlights, cheerful vibrant elemental aura, pure 2D anime aesthetic, wordless and untitled, full-bleed',
+  },
+];
+
+/** Locked owner-selected style (Round 2 M10: Style #5 — Glossy Anime Collector Splash). */
+export const DEFAULT_STYLE_ID = '5';
 
 /**
  * Exact visual subject + scene clause keyed by card name (covers all 127 unique card names).
@@ -97,9 +161,9 @@ export const SUBJECT_BY_NAME = {
   "Cynthia's Gabite": 'lean sapphire-blue bipedal dragon-shark with swept wing-fins on its arms, crimson chest, sharp white claws dashing through a sunlit sandstone amphitheater',
   "Cynthia's Garchomp ex": 'ferocious apex cobalt land-shark dragon lunging forward with scythe-like winged forearms, crimson belly, golden star crest on its snout, kicking up explosive golden sand shockwaves',
   "Cynthia's Roselia": 'graceful emerald-green plant creature holding a vivid red rose on one arm and a sapphire blue rose on the other, standing in an ancient sunlit garden',
-  "Cynthia's Roserade": 'elegant leafy masquerade flower creature with a flowing white floral cape, lush green leafy crest, and twin red-and-blue rose bouquets unleashing swirling petal ribbons',
+  "Cynthia's Roserade": 'cute bipedal emerald-green plant creature with a white floral masquerade collar, leafy green head-crest, huge bright red eyes, and twin vibrant red-and-blue flower bouquets instead of hands unleashing swirling rose petals in a sunlit garden',
   'Psyduck': 'plump golden-yellow duck creature with three black head feathers and wide bewildered eyes holding its head as shimmering ripples of water radiate around it',
-  "Cynthia's Spiritomb": 'swirling translucent purple spectral vortex studded with glowing neon-green orbs and a jagged ghostly grin rising from a cracked ancient keystone in moonlit mist',
+  "Cynthia's Spiritomb": 'spooky cute swirling translucent purple spectral smoke monster with glowing neon-green spiral eyes and a jagged glowing neon-green ghostly grin emerging directly from a cracked round stone keystone amidst floating green spirit orbs',
   "Ethan's Cyndaquil": 'nimble cream-and-teal hedgehog creature with bright orange-yellow flames erupting in a fan from its back, darting across warm highland grass',
   "Ethan's Quilava": 'sleek cream-and-navy weasel creature with roaring jets of flame blazing from its forehead and lower back, sprinting over glowing volcanic stones',
   "Ethan's Typhlosion": 'powerful towering honey-badger fire beast with a massive blazing collar of crimson and gold flames roaring around its neck, standing triumphantly on a rocky summit',
@@ -108,11 +172,11 @@ export const SUBJECT_BY_NAME = {
   'Riolu': 'agile cobalt-blue jackal cub with black mask markings, yellow neck collar, and clenched fighting paws channeling rippling cyan aura energy in a rocky dojo courtyard',
   'Mega Lucario ex': 'fierce athletic blue-and-black jackal martial artist with flowing crimson-tipped aura dreadlocks, spiked steel gauntlets, radiant golden-cyan energy flames erupting around its fists in an epic championship arena',
   'Makuhita': 'sturdy round yellow sumo trainee creature with black chest collar and red cheek spots bracing in a low wide stance on a timber training ring',
-  'Hariyama': 'massive powerhouse sumo wrestler creature with broad cream shoulders, navy lower body, and huge open orange palms slamming forward with shockwave air rings',
+  'Hariyama': 'massive stout sumo-monster beast with a round yellow-cream body, jagged navy waist apron, pointed yellow head crest, and huge oversized open orange mitten-palms slamming forward with glowing air shockwave rings',
   'Solrock': 'levitating radiant orange sun-shaped meteorite creature with eight rocky solar rays and intense glowing eyes radiating golden heat waves over desert mesas',
   'Lunatone': 'levitating pale tan crescent-moon meteorite creature with piercing crimson eyes floating silently beneath a star-filled indigo sky',
   'Genesect': 'sleek armored purple metallic insectoid hunter with glowing crimson visor eyes and a heavy silver energy cannon mounted atop its back inside a steel vault',
-  'Teal Mask Ogerpon ex': 'nimble masked woodland spirit creature wearing a radiant ornate teal-and-emerald folk mask adorned with glowing crystalline vine petals, swirling sparkling emerald leaves in a moonlit forest',
+  'Teal Mask Ogerpon ex': 'small cute leafy-green forest monster spirit wearing a large carved glowing emerald-teal folk mask covering its entire face with glowing yellow mask-eyes and crystalline vine petals, swirling sparkling emerald leaves in a moonlit forest',
   'Bulbasaur': 'sturdy teal-green quadrupedal reptile with darker emerald spots and a large green plant bulb sprouting from its back, resting in a sun-dappled botanical clearing',
   'Ivysaur': 'sturdy blue-green quadrupedal creature carrying a blooming pink flower bud framed by broad dark green leaves on its back, braced on mossy stone',
   'Mega Venusaur ex': 'colossal armored turquoise-green frog-dinosaur bearing a giant vibrant crimson tropical bloom atop a palm trunk on its back, thick glowing emerald vines whipping through sunlit mist',
@@ -140,7 +204,7 @@ export const SUBJECT_BY_NAME = {
   'Mega Rayquaza ex': 'colossal emerald-green sky serpent dragon soaring above storm clouds with glowing golden energy ribbons streaming from its horned jaw, radiant amber markings blazing against starry twilight',
   'Talonflame ex': 'sleek fiery-crimson and slate-gray peregrine falcon diving at supersonic speed with glowing ember-trailed wings slicing through golden clouds',
   "Ethan's Ho-Oh ex": 'radiant legendary phoenix bird with shimmering crimson, gold, and emerald plumage spreading massive wings across a rainbow-lit sky above mountain peaks',
-  'Latias ex': 'graceful aerodynamic crimson-and-white winged dragon creature with sleek swept wing feathers, expressive golden eyes, and a glowing blue crystal triangle on its chest soaring effortlessly over sunlit coastal clouds',
+  'Latias ex': 'graceful aerodynamic crimson-and-white dragon creature with sleek swept triangular jet-wings, long pointed animal ears, expressive golden dragon eyes, and a glowing blue crystal triangle on its chest soaring joyfully over sunlit coastal clouds',
   'Iron Thorns ex': 'futuristic armored emerald-and-silver cybernetic dinosaur with glowing cyan LED visor eyes and neon-green crystalline back spikes discharging electric arcs',
 
   // === TRAINERS (55 unique names) ===
@@ -197,7 +261,7 @@ export const SUBJECT_BY_NAME = {
   'Energy Switch': 'sleek metallic conduit relay transferring a bright golden arc of pure elemental electricity between two hovering glass spheres',
   'Adventure Lantern': 'ornate brass-and-steel explorer lantern burning with twin intertwined flames of blazing crimson fire and crackling yellow lightning',
   'Blowtorch': 'industrial matte-steel plasma torch unleashing a focused roaring cone of incandescent blue-and-orange flame against dark metal',
-  "Hero's Cape": 'billowing radiant magenta-and-gold champion mantle draped dramatically in high wind, sparkling with heroic protective aura',
+  "Hero's Cape": 'standalone floating radiant magenta-and-gold champion mantle cape with a golden clasp billowing dramatically by itself in bright sky wind, sparkling with heroic protective golden aura',
   'Legendary Pyroduct': 'colossal ancient volcanic aqueduct channeling roaring rivers of molten gold and crimson lava beneath towering obsidian arches',
 
   // === NEW 45 UNIQUE CARDS (ALAKAZAM DUSKNOIR, GRENINJA EX, SLOWKING, BASIC BOX) ===
@@ -209,11 +273,11 @@ export const SUBJECT_BY_NAME = {
   'Froakie': 'agile sky-blue frog creature wearing a fluffy collar of white sea-foam bubbles crouched playfully on a wet mossy river boulder',
   'Frogadier': 'nimble cobalt-blue ninja frog creature with foamy white scarf billowing behind it leaping smoothly across moonlit bamboo stalks',
   'Greninja ex': 'formidable dark-navy amphibian shinobi warrior with long crimson scarf wrapped around its jaw, wielding twin spinning translucent water shurikens amidst crystalline prismatic tera light',
-  'Duskull': 'floating shadowy black cloak-like phantom with a white skull mask and a single glowing crimson eye drifting through misty twilight gravestones',
+  'Duskull': 'cute floating shadowy black ghost monster shaped like a tiny ragged dark cloak with a round white skull mask covering its face and a single glowing red eye drifting playfully through misty twilight',
   'Dusclops': 'stout bandaged charcoal mummy phantom with wide outstretched shadowy hands and one blazing ruby eye glowing inside its hood in a haunted hall',
-  'Dusknoir': 'imposing hooded dark-slate spectral reaper with golden jagged chest markings and floating shadowy antenna summoning eerie violet spirit wisps',
-  'Snorunt': 'small shivering creature wearing a conical golden-yellow woven straw snow cloak standing amidst softly falling blue winter snowflakes',
-  'Mega Froslass ex': 'ethereal towering snow-queen spirit in a billowing icy white-and-crimson kimono sleeve robe conjuring razor-sharp crystalline frost blizzards under blue spotlights',
+  'Dusknoir': 'imposing stout floating dark-grey cyclops phantom monster with a single glowing crimson eye under a dark hooded head, yellow zigzag mouth-band across its round belly, and floating ghostly hands summoning violet spirit wisps',
+  'Snorunt': 'tiny cute cone-shaped snow monster completely wrapped in a triangular golden-yellow woven straw rain-cloak with a little round black body peeking underneath, big sparkling eyes, standing amidst softly falling winter snowflakes',
+  'Mega Froslass ex': 'ethereal floating hollow ghost-ice monster spirit shaped like a tall snowy-white kimono-shell creature with crystalline lavender ice horns on its head, icy blue floating hands, and a crimson sash conjuring sparkling frost blizzards',
   'Staryu': 'gleaming golden-brown five-pointed sea star creature with a radiant glowing ruby crystal core set in a golden ring resting in crashing turquoise surf',
   'Mega Starmie ex': 'radiant royal-violet double-layered ten-pointed cosmic sea star levitating above ocean spray with a blazing crimson prismatic gemstone core firing nebula beams',
   "AZ's Tranquility": 'tall weathered silver-haired wanderer in a flowing dark cloak standing peacefully beside glowing ancient flower petals under soft golden sunlight',
@@ -225,17 +289,17 @@ export const SUBJECT_BY_NAME = {
   'Kyurem': 'jagged asymmetrical ice-armored grey dragon hunched fiercely with glowing yellow eyes, crystalline frost wings, and freezing cyan blizzard aura',
   'Annihilape': 'furious ghostly slate-gray primate warrior with billowing spectral pale-gray flame hair, shattered iron wrist shackles, and blazing red eyes channeling violet rage aura',
   'Drapion': 'armored purple scorpion beast with towering segmented pincer arms and a venomous curling tail striking across dark jagged canyon stone',
-  "Lillie's Clefairy ex": 'cheerful rosy-pink star-eared fairy creature with tiny curled wings dancing beneath a radiant full moon amid swirling silvery-violet stardust',
+  "Lillie's Clefairy ex": 'plump adorable round pastel-pink star-shaped fairy monster creature with brown-tipped pointed animal ears, tiny round stubby paws, tiny curled back wings, and a spiral curled tail dancing happily beneath a radiant full moon',
   'Zeraora': 'sleek athletic golden-yellow and black thunder-cat warrior streaking across a stormy arena with crackling electric cyan plasma claws',
   'Mew ex': 'graceful slender pale-pink psychic cat-like mythic creature with a long curling tail floating playfully inside a shimmering iridescent energy bubble',
   "Ciphermaniac's Codebreaking": 'focused cyber-analyst in sleek dark visor glasses typing across floating translucent cyan holographic data rings inside a glowing server chamber',
   'Wondrous Patch': 'ornate shimmering violet-and-gold embroidered star cloth patch glowing with swirling amethyst energy threads on dark stone',
   'Powerglass': 'sleek futuristic translucent hourglass filled with glowing golden and cyan swirling elemental energy dust resting on a metallic pedestal',
   'Academy at Night': 'grand illuminated stone academy courtyard beneath a deep starry indigo night sky with glowing arched stained-glass windows',
-  'Iron Leaves ex': 'sleek emerald-and-silver futuristic cybernetic gazelle-warrior with glowing magenta neon blade horns and luminous cyan digital visor eyes sprinting through neon mist',
-  'Passimian': 'athletic white-and-black lemur striker wearing a green melon-rind helmet poised to hurl a glowing mossy fruit ball across a sunlit stadium turf',
+  'Iron Leaves ex': 'sleek four-legged emerald-green and metallic-silver futuristic cybernetic gazelle-deer creature with glowing magenta neon laser-blade horns and luminous cyan digital visor eyes sprinting gracefully across neon crystal mist',
+  'Passimian': 'athletic furry white-and-black monkey-lemur beast with a long striped tail, wearing a round green melon-rind cap on its head, poised on all fours to hurl a glowing mossy fruit across sunlit stadium turf',
   'Chien-Pao': 'sleek frost-white saber-toothed snow leopard forged from jagged snowdrifts with twin dark broken sword blades forming its fangs amid swirling blizzard shards',
-  'Wellspring Mask Ogerpon ex': 'nimble woodland spirit wearing an ornate azure-and-teal watery folk mask adorned with glowing crystalline wave crests summoning surging turquoise water torrents',
+  'Wellspring Mask Ogerpon ex': 'small cute leafy forest monster spirit wearing a large carved glowing azure-blue watery folk mask covering its entire face with glowing cyan mask-eyes and crystalline wave crests summoning surging turquoise water torrents',
   'Raging Bolt ex': 'towering prehistoric golden-and-cobalt thunder sauropod with a massive neck crowned by roaring purple storm clouds crackling with blinding yellow lightning bolts',
   'Glass Trumpet': 'delicate sculpted blown-glass ceremonial horn refracting brilliant rainbow prismatic light waves across a sunlit stone balcony',
   "Lillie's Pearl": 'luminous oversized iridescent rose-white ocean pearl cradled inside a gleaming silver star setting radiating soft protective moonlight',

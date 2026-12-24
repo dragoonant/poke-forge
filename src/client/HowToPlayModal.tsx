@@ -32,8 +32,8 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
           <section>
             <h3 style={{ margin: '0 0 4px', color: '#7dd3fc', fontSize: 14 }}>Controls & Saves</h3>
             <ul style={{ margin: 0, paddingLeft: 18 }}>
-              <li><strong>Drag or Click:</strong> Drag cards from your hand onto any open Bench slot, Pokémon, or the Arena — or click a card to arm it, then click a highlighted legal target.</li>
-              <li><strong>Inspect Cards:</strong> Hover any card (or long-press 400ms on touch) to enlarge it in place. Click the ⌕ lens on picker/menu cards to zoom without selecting.</li>
+              <li><strong>Drag to Play:</strong> Drag playable cards from your hand onto the battlefield (or directly onto a highlighted legal Pokémon or open Bench slot) to play them — tapping a card alone will not accidentally play it.</li>
+              <li><strong>Inspect Cards:</strong> Hover over any card with a mouse, or tap and hold on touch screens, to inspect full stats. Release to close.</li>
               <li><strong>Open Information:</strong> Click your Draw Pile (sorted to keep order hidden), either Discard Pile, or press <strong>L</strong> for the Battle Log drawer.</li>
               <li><strong>Autosave:</strong> Progress autosaves after every action in browser storage (`localStorage` is separate between local preview and GitHub Pages).</li>
             </ul>

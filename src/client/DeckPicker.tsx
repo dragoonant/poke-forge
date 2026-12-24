@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { DECKS_LIST } from '../data/index';
 import { CardFace } from './CardFace';
+import type { ZoomSource } from './CardZoom';
 import type { CustomDeckRecord } from './storage';
 import type { DeckEntry, Difficulty } from '../engine/types';
 
@@ -20,7 +21,8 @@ interface DeckPickerProps {
   hasActiveSave: boolean;
   onStartDuel: (player: SelectedDeckInfo, opponent: SelectedDeckInfo, difficulty: Difficulty) => void;
   onBack: () => void;
-  onZoom: (cardId: string, rect: DOMRect) => void;
+  onHoverZoom: (cardId: string, rect: DOMRect, source?: ZoomSource) => void;
+  onHoverLeave: () => void;
 }
 
 export const DeckPicker: React.FC<DeckPickerProps> = ({
@@ -31,7 +33,8 @@ export const DeckPicker: React.FC<DeckPickerProps> = ({
   hasActiveSave,
   onStartDuel,
   onBack,
-  onZoom,
+  onHoverZoom,
+  onHoverLeave,
 }) => {
   const allDecks: SelectedDeckInfo[] = [
     ...DECKS_LIST.map(d => ({
@@ -150,7 +153,11 @@ export const DeckPicker: React.FC<DeckPickerProps> = ({
                       }}
                     >
                       <div style={{ width: 66, height: 92, flexShrink: 0 }}>
-                        <CardFace cardId={featured} showZoomLens onZoom={onZoom} />
+                        <CardFace
+                          cardId={featured}
+                          onHoverEnter={(id, r, _m, src) => onHoverZoom(id, r, src)}
+                          onHoverLeave={onHoverLeave}
+                        />
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontWeight: 800, fontSize: 14 }}>{d.name}</div>
@@ -196,7 +203,12 @@ export const DeckPicker: React.FC<DeckPickerProps> = ({
               <div className="pf-card-grid">
                 {peekingDeck.cards.map(entry => (
                   <div key={entry.cardId} className="pf-grid-item">
-                    <CardFace cardId={entry.cardId} countBadge={entry.count} showZoomLens onZoom={onZoom} />
+                    <CardFace
+                      cardId={entry.cardId}
+                      countBadge={entry.count}
+                      onHoverEnter={(id, r, _m, src) => onHoverZoom(id, r, src)}
+                      onHoverLeave={onHoverLeave}
+                    />
                   </div>
                 ))}
               </div>

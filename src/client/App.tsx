@@ -5,7 +5,7 @@ import { chooseAction } from '../ai/decider';
 import { audioEngine } from '../audio/audio';
 import { BattleArena } from './BattleArena';
 import type { ActiveFxEvent } from './BattleFxLayer';
-import { CardZoom, type ZoomState } from './CardZoom';
+import { CardZoom, type ZoomSource, type ZoomState } from './CardZoom';
 import { CupScreen } from './CupScreen';
 import { DeckBuilder } from './DeckBuilder';
 import { DeckPicker, type SelectedDeckInfo } from './DeckPicker';
@@ -77,6 +77,24 @@ export const App: React.FC = () => {
     };
   }, []);
 
+  // Dismiss card zoom on Escape or window blur so it can never linger
+  useEffect(() => {
+    const clearZoom = () => setZoom(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setZoom(null);
+    };
+    window.addEventListener('blur', clearZoom);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('blur', clearZoom);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
+  // Dismiss any active card zoom whenever screen or pending modal changes
+  useEffect(() => {
+    setZoom(null);
+  }, [screen, matchState?.pending?.kind, matchState?.pending?.prompt]);
   // Sync audio settings
   useEffect(() => {
     audioEngine.setSettings(prefs.sfxEnabled, prefs.musicEnabled, prefs.volume);
@@ -243,6 +261,7 @@ export const App: React.FC = () => {
 
   const dispatchAction = useCallback(
     (action: PlayerAction) => {
+      setZoom(null);
       setMatchState(prev => {
         if (!prev) return prev;
         const res = apply(prev, action);
@@ -400,16 +419,15 @@ export const App: React.FC = () => {
     );
   };
 
-  const handleHoverZoom = useCallback((cardId: string, rect: DOMRect, pokemon?: PokemonInPlay, maxHp?: number) => {
-    setZoom(prev => (prev?.pinned ? prev : { cardId, rect, pokemon, maxHp, pinned: false }));
-  }, []);
+  const handleHoverZoom = useCallback(
+    (cardId: string, rect: DOMRect, pokemon?: PokemonInPlay, maxHp?: number, source: ZoomSource = 'hover') => {
+      setZoom({ cardId, rect, pokemon, maxHp, source });
+    },
+    []
+  );
 
   const handleHoverLeave = useCallback(() => {
-    setZoom(prev => (prev?.pinned ? prev : null));
-  }, []);
-
-  const handlePinnedZoom = useCallback((cardId: string, rect: DOMRect, pokemon?: PokemonInPlay, maxHp?: number) => {
-    setZoom({ cardId, rect, pokemon, maxHp, pinned: true });
+    setZoom(null);
   }, []);
 
   return (
@@ -512,7 +530,7 @@ export const App: React.FC = () => {
                   <p>
                     Review Current Standard rules, drag/zoom controls, or test SFX and stadium music on the audio audition page.
                   </p>
-                  <div style={{ display: 'flex', gap: 8 }}>
+                  <div className="pf-mode-card-actions">
                     <button type="button" className="pf-btn pf-btn-sm" onClick={() => setHelpOpen(true)}>How to Play</button>
                     <button
                       type="button"
@@ -544,7 +562,8 @@ export const App: React.FC = () => {
           hasActiveSave={saveInfo.envelope !== null}
           onStartDuel={(p, o, diff) => startNewMatch(p, o, diff, 'quick')}
           onBack={() => setScreen('title')}
-          onZoom={(id, r) => handlePinnedZoom(id, r)}
+          onHoverZoom={(id, r, src) => handleHoverZoom(id, r, undefined, undefined, src)}
+          onHoverLeave={handleHoverLeave}
         />
       )}
 
@@ -556,7 +575,8 @@ export const App: React.FC = () => {
             saveCustomDecks(next);
           }}
           onBack={() => setScreen('title')}
-          onZoom={(id, r) => handlePinnedZoom(id, r)}
+          onHoverZoom={(id, r, src) => handleHoverZoom(id, r, undefined, undefined, src)}
+          onHoverLeave={handleHoverLeave}
         />
       )}
 
@@ -574,7 +594,8 @@ export const App: React.FC = () => {
             saveCupState(null);
           }}
           onBack={() => setScreen('title')}
-          onZoom={(id, r) => handlePinnedZoom(id, r)}
+          onHoverZoom={(id, r, src) => handleHoverZoom(id, r, undefined, undefined, src)}
+          onHoverLeave={handleHoverLeave}
         />
       )}
 
@@ -597,12 +618,11 @@ export const App: React.FC = () => {
           onOpenHelp={() => setHelpOpen(true)}
           onHoverZoom={handleHoverZoom}
           onHoverLeave={handleHoverLeave}
-          onPinnedZoom={handlePinnedZoom}
         />
       )}
 
       {helpOpen && <HowToPlayModal onClose={() => setHelpOpen(false)} />}
-      <CardZoom zoom={zoom} onClose={() => setZoom(null)} />
+      <CardZoom zoom={zoom} />
     </>
   );
 };

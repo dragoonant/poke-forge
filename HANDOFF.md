@@ -5,20 +5,19 @@
 - **Live Play URL:** https://dragoonant.github.io/poke-forge/ *(pending owner playtest)*
 - **Audio Audition URL:** https://dragoonant.github.io/poke-forge/sounds.html *(pending owner ear review — KB Rule 9)*
 - **Repository:** https://github.com/dragoonant/poke-forge (public, `gh-pages` branch auto-deploy)
-- **Art Review Sheets:** `art/audition/style-audition-1.png` (10 styles) & `art/audition/cards-sheet-1.png` through `cards-sheet-11.png` (Style A kept as-is pending owner review)
+- **Art Review Sheets:** `art/audition/anime-audition-pokemon.png`, `art/audition/anime-audition-trainer.png` (10 anime styles), & `art/audition/cards-sheet-1.png` through `cards-sheet-11.png` (owner-approved **Style #5 — Glossy Anime Collector Splash**)
 
-### What Shipped (M0 → M9)
+### What Shipped (M0 → M10)
 1. **Current Standard 2026 Engine (`src/engine/`):** 1:1 60-card / 6-Prize ruleset including Mega Evolution Pokémon ex (**3 Prizes**), Pokémon ex (**2 Prizes**), Tera Bench damage immunity, ACE SPEC (max 1/deck + Genesect *ACE Nullifier* + *Grand Tree* + *Prime Catcher*), Tools separate from Items + *Jamming Tower* + *Lillie's Pearl* + *Powerglass*, *Area Zero Underdepths* (8-slot Bench with Tera), activated Stadiums (*Grand Tree*, *Academy at Night*), Turn-1 no Supporter/Attack, Mulligans, Weakness ×2 / Resistance -30 (*Lillie's Clefairy ex* *Fairy Zone*), Damage vs Damage Counters (*Battle Cage* / *Rocky Fighting Energy*), Ability locks (*Iron Thorns ex*, *Team Rocket's Watchtower*, *Legendary Pyroduct*, *Psyduck* *Damp* vs *Cursed Blast*), *Rare Candy*, *Forest of Vitality*, *Strange Timepiece* devolution, Special Conditions + Checkup + *Bubbly Water* / *Ignition* / *Telepathic Psychic* / *Boomerang* Special Energies, strict *Corkscrew Dive* Yes/No prompt & mandatory *Tuck Tail*, simultaneous KO Prize/Sudden-Death handling, hidden-info `view(state, seat)` projection, deterministic replay trace, and Championship Cup 3-round bracket state.
 2. **14 Live 2026 Standard Tournament Decks & 174 Unique Cards (`src/data/`):** `Dragapult ex`, `Mega Lucario ex`, `N's Zoroark ex`, `Cynthia's Garchomp ex`, `Ethan's Typhlosion`, `Mega Venusaur ex`, `Mega Rayquaza ex`, `Mega Sharpedo ex`, `Hydrapple ex`, `Mega Excadrill ex`, `Alakazam Dusknoir`, `Greninja ex`, `Slowking Toolbox`, `Basic Box` — 0 defects, 174/174 audited against raw Limitless/TCGdex data.
 3. **AI Ladder (`src/ai/`):** Easy / Normal / Hard in a Web Worker. Mirrored 14-deck `ai-bench`: **Normal vs Random 19W–1L (95%)**, **Hard vs Easy 18W–2L (90%)**, 0 capped.
 4. **PTCGO / Live + Hearthstone Championship Arena UI (`src/client/`):** Full-window responsive Championship Arena featuring a Flux-generated woven crimson/cobalt split-court playmat (`public/art/playmat/stadium-mat.webp`) with dynamic Stadium lighting atmospheres, Classic PTCGO 3-column tabletop (2×3 physical Prize Card racks + Stadium pedestal on the left, dead-center Active clash with inline Attack/Retreat plaques & in-play Ability triggers, 3D thickness-stacked Deck & Discard piles + Hearthstone metallic End Turn lever/orb on the right), Trainer Medallions, arched opponent card backs, gentle fanned player hand, custom elemental SVG Energy icons (`EnergyIcon.tsx`), sculpted acrylic damage chips, Special Condition overlays, and full kinetic combat FX (`BattleFxLayer.tsx`: card lunges, hit-stop recoil, elemental bursts, spinning 3D coin flips, evolution light pillars, KO shatter, flying Prize cards). Playwright-verified 0 overflow & 0 console errors across all 5 viewports + all 14 decks swept via `?auto&fast`.
-5. **172 Original Style A Card Illustrations + 1 Woven Playmat (`public/art/`):** All 174 card IDs + default playmat wired with content-hashed WebP art (`175` manifest entries / `173` unique WebP files verified by `check-art`).
+5. **172 Original Style #5 (Glossy Anime Collector Splash) Card Illustrations + 1 Woven Playmat (`public/art/`):** Owner-approved cute 2D Japanese anime style across all 172 unique cards (QC'd across 11 contact sheets; 14 humanized/off-subject cards re-rolled cleanly) + default arena playmat (`175` manifest entries / `173` unique WebP files verified by `check-art`).
 6. **35 Original Audio Files (`public/audio/`):** 30 multi-take SFX (`-18 LUFS`) + 5 escalating Stadium music tracks (`-16 LUFS`). All local GPU studios stopped cleanly.
 
-## Pending Owner Reviews (Deferred by Owner)
-1. **Card Art Style:** Review `art/audition/style-audition-1.png` & `cards-sheet-1..11.png` whenever ready.
-2. **Audio Ear Check:** Listen on `sounds.html` whenever ready.
-3. **Human Playtest:** Play on https://dragoonant.github.io/poke-forge/ whenever ready.
+## Pending Owner Reviews
+1. **Audio Ear Check:** Listen on `sounds.html` whenever ready (KB Rule 9).
+2. **Human Playtest:** Play on https://dragoonant.github.io/poke-forge/ whenever ready.
 
 ## Verification Commands
 ```bash

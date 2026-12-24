@@ -1,11 +1,15 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { getCard } from '../data/index';
 import { getCardArtUrl } from './artManifest';
+import type { ZoomSource } from './CardZoom';
 import { EnergyIcon } from './EnergyIcon';
 import { getTypePalette } from './typeTheme';
 import type { PokemonInPlay } from '../engine/types';
 
 export type CardAnimState = 'lunge-up' | 'lunge-down' | 'hit' | 'evolve' | 'ko' | null;
+
+const TOUCH_HOLD_MS = 380;
+const TOUCH_MOVE_CANCEL_PX = 10;
 
 export interface CardFaceProps {
   cardId: string;
@@ -14,12 +18,11 @@ export interface CardFaceProps {
   playable?: boolean;
   dimmed?: boolean;
   countBadge?: number;
-  showZoomLens?: boolean;
   compact?: boolean;
   animState?: CardAnimState;
   abilityBadge?: { name: string; onUse: () => void } | null;
-  onZoom?: (cardId: string, rect: DOMRect, pokemon?: PokemonInPlay) => void;
-  onHoverEnter?: (cardId: string, rect: DOMRect, pokemon?: PokemonInPlay) => void;
+  disableZoom?: boolean;
+  onHoverEnter?: (cardId: string, rect: DOMRect, pokemon?: PokemonInPlay, source?: ZoomSource) => void;
   onHoverLeave?: () => void;
   onClick?: (e: React.MouseEvent) => void;
   onPointerDown?: (e: React.PointerEvent) => void;
@@ -40,16 +43,46 @@ export const CardFace: React.FC<CardFaceProps> = ({
   playable,
   dimmed,
   countBadge,
-  showZoomLens,
   compact,
   animState,
   abilityBadge,
-  onZoom,
+  disableZoom,
   onHoverEnter,
   onHoverLeave,
   onClick,
   onPointerDown,
 }) => {
+  const holdTimerRef = useRef<number | null>(null);
+  const holdActiveRef = useRef(false);
+  const suppressClickUntilRef = useRef(0);
+  const cleanupListenersRef = useRef<(() => void) | null>(null);
+
+  const onHoverLeaveRef = useRef(onHoverLeave);
+  onHoverLeaveRef.current = onHoverLeave;
+
+  const cancelTouchHold = (dismissZoom: boolean) => {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    if (cleanupListenersRef.current) {
+      cleanupListenersRef.current();
+      cleanupListenersRef.current = null;
+    }
+    if (dismissZoom && holdActiveRef.current) {
+      holdActiveRef.current = false;
+      onHoverLeaveRef.current?.();
+    } else {
+      holdActiveRef.current = false;
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      cancelTouchHold(true);
+    };
+  }, []);
+
   const def = getCard(cardId);
   const artUrl = getCardArtUrl(cardId);
   const resolvedType =
@@ -97,17 +130,66 @@ export const CardFace: React.FC<CardFaceProps> = ({
       className={cardClasses}
       style={{ '--card-type-color': palette.primary, '--card-type-glow': palette.glow } as React.CSSProperties}
       data-card-id={cardId}
-      onClick={onClick}
-      onPointerDown={onPointerDown}
-      onMouseEnter={e => {
-        if (onHoverEnter) onHoverEnter(cardId, e.currentTarget.getBoundingClientRect(), pokemon);
+      onClick={e => {
+        if (performance.now() < suppressClickUntilRef.current) {
+          e.stopPropagation();
+          e.preventDefault();
+          return;
+        }
+        onClick?.(e);
       }}
-      onMouseLeave={() => {
-        if (onHoverLeave) onHoverLeave();
+      onPointerDown={e => {
+        onPointerDown?.(e);
+        if (e.pointerType !== 'mouse' && onHoverEnter && !disableZoom) {
+          cancelTouchHold(true);
+          const pointerId = e.pointerId;
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const targetEl = e.currentTarget;
+
+          const onMove = (ev: PointerEvent) => {
+            if (ev.pointerId !== pointerId) return;
+            if (Math.hypot(ev.clientX - startX, ev.clientY - startY) >= TOUCH_MOVE_CANCEL_PX) {
+              cancelTouchHold(true);
+            }
+          };
+
+          const onEnd = (ev: PointerEvent) => {
+            if (ev.pointerId !== pointerId) return;
+            if (holdActiveRef.current) {
+              suppressClickUntilRef.current = performance.now() + 450;
+            }
+            cancelTouchHold(true);
+          };
+
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onEnd);
+          window.addEventListener('pointercancel', onEnd);
+          cleanupListenersRef.current = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onEnd);
+            window.removeEventListener('pointercancel', onEnd);
+          };
+
+          holdTimerRef.current = window.setTimeout(() => {
+            holdTimerRef.current = null;
+            holdActiveRef.current = true;
+            onHoverEnter(cardId, targetEl.getBoundingClientRect(), pokemon, 'touch-hold');
+          }, TOUCH_HOLD_MS);
+        }
+      }}
+      onPointerEnter={e => {
+        if (e.pointerType === 'mouse' && onHoverEnter && !disableZoom) {
+          onHoverEnter(cardId, e.currentTarget.getBoundingClientRect(), pokemon, 'hover');
+        }
+      }}
+      onPointerLeave={e => {
+        if (e.pointerType === 'mouse' && onHoverLeave) {
+          onHoverLeave();
+        }
       }}
       onContextMenu={e => {
         e.preventDefault();
-        if (onZoom) onZoom(cardId, e.currentTarget.getBoundingClientRect(), pokemon);
       }}
     >
       {/* Type-tinted top frame bar */}
@@ -192,21 +274,6 @@ export const CardFace: React.FC<CardFaceProps> = ({
           </div>
         )}
 
-        {showZoomLens && onZoom && (
-          <button
-            type="button"
-            className="pf-zoom-lens"
-            aria-label={`Inspect ${def.name}`}
-            onClick={e => {
-              e.stopPropagation();
-              const cardEl = e.currentTarget.closest('.pf-card');
-              const rect = (cardEl || e.currentTarget).getBoundingClientRect();
-              onZoom(cardId, rect, pokemon);
-            }}
-          >
-            ⌕
-          </button>
-        )}
       </div>
 
       {/* Sculpted Crimson Acrylic Damage Counter Chip */}

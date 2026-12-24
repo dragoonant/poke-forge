@@ -4,6 +4,7 @@ import { legalActions, makeTrace, query, view } from '../engine/index';
 import { getCardArtUrl, STADIUM_ART_MANIFEST } from './artManifest';
 import { BattleFxLayer, type ActiveFxEvent } from './BattleFxLayer';
 import { CardFace, type CardAnimState } from './CardFace';
+import type { ZoomSource } from './CardZoom';
 import { EnergyIcon, getStadiumAtmosphere } from './EnergyIcon';
 import { PendingModal } from './PendingModal';
 import { getTypePalette } from './typeTheme';
@@ -23,20 +24,21 @@ interface BattleArenaProps {
   onExitToMenu: () => void;
   onMatchFinishAction: () => void;
   onOpenHelp: () => void;
-  onHoverZoom: (cardId: string, rect: DOMRect, pokemon?: PokemonInPlay, maxHp?: number) => void;
+  onHoverZoom: (cardId: string, rect: DOMRect, pokemon?: PokemonInPlay, maxHp?: number, source?: ZoomSource) => void;
   onHoverLeave: () => void;
-  onPinnedZoom: (cardId: string, rect: DOMRect, pokemon?: PokemonInPlay, maxHp?: number) => void;
 }
 
 interface DragState {
   cardUid: string;
   cardId: string;
+  pointerId: number;
   startX: number;
   startY: number;
   x: number;
   y: number;
   active: boolean;
   pointerType: string;
+  overBattlefield: boolean;
 }
 
 function getDeckFeaturedArt(deckId: string): string | null {
@@ -60,20 +62,34 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   onOpenHelp,
   onHoverZoom,
   onHoverLeave,
-  onPinnedZoom,
 }) => {
   const pv = useMemo(() => view(state, humanSeat), [state, humanSeat]);
   const myActions = useMemo(() => legalActions(state, humanSeat), [state, humanSeat]);
 
-  const [armedCardUid, setArmedCardUid] = useState<string | null>(null);
   const [retreatArmed, setRetreatArmed] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [pileModal, setPileModal] = useState<{ title: string; subtitle: string; cardIds: string[] } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
 
-  const holdTimerRef = useRef<number | null>(null);
+  const dragRef = useRef<DragState | null>(null);
+  const cleanupDragListenersRef = useRef<(() => void) | null>(null);
+  const myActionsRef = useRef(myActions);
+  myActionsRef.current = myActions;
+  const onActionRef = useRef(onAction);
+  onActionRef.current = onAction;
+  const onHoverLeaveRef = useRef(onHoverLeave);
+  onHoverLeaveRef.current = onHoverLeave;
   const suppressNextClickRef = useRef(0);
+
+  const finishDrag = () => {
+    if (cleanupDragListenersRef.current) {
+      cleanupDragListenersRef.current();
+      cleanupDragListenersRef.current = null;
+    }
+    dragRef.current = null;
+    setDrag(null);
+  };
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -81,8 +97,18 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   };
 
   useEffect(() => {
-    setArmedCardUid(null);
+    return () => {
+      if (cleanupDragListenersRef.current) {
+        cleanupDragListenersRef.current();
+        cleanupDragListenersRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     setRetreatArmed(false);
+    setToast(null);
+    finishDrag();
   }, [state.turn, state.activeSeat, state.pending?.kind, state.log.length]);
 
   useEffect(() => {
@@ -90,9 +116,9 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === 'l' || e.key === 'L') setLogOpen(o => !o);
       if (e.key === 'Escape') {
-        setArmedCardUid(null);
         setRetreatArmed(false);
         setPileModal(null);
+        finishDrag();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -118,7 +144,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     return s;
   }, [myActions]);
 
-  const activeHandUid = drag?.active ? drag.cardUid : armedCardUid;
+  const activeHandUid = drag?.active ? drag.cardUid : null;
   const targetableMyPokemonUids = useMemo(() => {
     const set = new Set<string>();
     if (retreatArmed) {
@@ -145,200 +171,184 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     );
   }, [activeHandUid, myActions]);
 
-  const isBoardPlayableCard = (cardUid: string): boolean => {
-    return myActions.some(
-      a => (a.type === 'PLAY_ITEM' || a.type === 'PLAY_SUPPORTER' || a.type === 'PLAY_STADIUM') && a.cardUid === cardUid
+  const canDropToStadium = useMemo(() => {
+    if (!activeHandUid) return false;
+    return myActions.some(a => a.type === 'PLAY_STADIUM' && a.cardUid === activeHandUid);
+  }, [activeHandUid, myActions]);
+
+  const canDropToBoard = useMemo(() => {
+    if (!activeHandUid) return false;
+    return (
+      canDropToBenchSlot ||
+      myActions.some(
+        a => (a.type === 'PLAY_ITEM' || a.type === 'PLAY_SUPPORTER' || a.type === 'PLAY_STADIUM') && a.cardUid === activeHandUid
+      )
     );
-  };
-
-  // Drag listeners (Rule 31: distance 6px mouse / 10px touch, never time!)
-  useEffect(() => {
-    if (!drag) return;
-    const onMove = (e: PointerEvent) => {
-      const dx = e.clientX - drag.startX;
-      const dy = e.clientY - drag.startY;
-      const dist = Math.hypot(dx, dy);
-      const thresh = drag.pointerType === 'touch' ? 10 : 6;
-      if (!drag.active && dist >= thresh) {
-        if (holdTimerRef.current) {
-          clearTimeout(holdTimerRef.current);
-          holdTimerRef.current = null;
-        }
-        onHoverLeave();
-        setDrag(prev => (prev ? { ...prev, active: true, x: e.clientX, y: e.clientY } : null));
-      } else if (drag.active) {
-        setDrag(prev => (prev ? { ...prev, x: e.clientX, y: e.clientY } : null));
-      }
-    };
-
-    const onUp = (e: PointerEvent) => {
-      if (holdTimerRef.current) {
-        clearTimeout(holdTimerRef.current);
-        holdTimerRef.current = null;
-      }
-      if (drag.active) {
-        suppressNextClickRef.current = performance.now();
-        const el = document.elementFromPoint(e.clientX, e.clientY);
-        const inHand = Boolean(el?.closest('.pf-player-bar'));
-        if (!inHand) {
-          const monSlot = el?.closest('[data-pokemon-uid]') as HTMLElement | null;
-          const benchSlot = el?.closest('[data-bench-slot]') as HTMLElement | null;
-          const uid = drag.cardUid;
-
-          if (monSlot) {
-            const targetUid = monSlot.dataset.pokemonUid!;
-            const match = myActions.find(
-              a =>
-                (a.type === 'EVOLVE_POKEMON' || a.type === 'ATTACH_ENERGY' || a.type === 'ATTACH_TOOL') &&
-                a.cardUid === uid &&
-                a.targetUid === targetUid
-            );
-            if (match) {
-              onAction(match);
-              setDrag(null);
-              return;
-            }
-          }
-          if (benchSlot) {
-            const slotIndex = Number(benchSlot.dataset.benchSlot);
-            const basicAct = myActions.find(a => a.type === 'PLAY_BASIC' && a.cardUid === uid);
-            if (basicAct && basicAct.type === 'PLAY_BASIC') {
-              onAction({ ...basicAct, slotIndex });
-              setDrag(null);
-              return;
-            }
-            const diveAct = myActions.find(a => a.type === 'USE_ABILITY' && a.fromHandCardUid === uid);
-            if (diveAct) {
-              onAction(diveAct);
-              setDrag(null);
-              return;
-            }
-          }
-          const trainerAct = myActions.find(
-            a => (a.type === 'PLAY_ITEM' || a.type === 'PLAY_SUPPORTER' || a.type === 'PLAY_STADIUM') && a.cardUid === uid
-          );
-          if (trainerAct) {
-            onAction(trainerAct);
-            setDrag(null);
-            return;
-          }
-          const basicFallback = myActions.find(a => a.type === 'PLAY_BASIC' && a.cardUid === uid);
-          if (basicFallback) {
-            onAction(basicFallback);
-            setDrag(null);
-            return;
-          }
-          const diveFallback = myActions.find(a => a.type === 'USE_ABILITY' && a.fromHandCardUid === uid);
-          if (diveFallback) {
-            onAction(diveFallback);
-            setDrag(null);
-            return;
-          }
-          showToast('Drop onto a highlighted legal Pokémon or open Bench slot.');
-        }
-      }
-      setDrag(null);
-    };
-
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    return () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-    };
-  }, [drag, myActions, onAction, onHoverLeave]);
+  }, [activeHandUid, canDropToBenchSlot, myActions]);
 
   const handleHandCardPointerDown = (e: React.PointerEvent, cardUid: string, cardId: string) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    const rect = e.currentTarget.getBoundingClientRect();
-
-    if (e.pointerType === 'touch') {
-      holdTimerRef.current = window.setTimeout(() => {
-        onHoverZoom(cardId, rect);
-        suppressNextClickRef.current = performance.now();
-      }, 400);
-    }
-
     if (!isMyMain) return;
-    if (!playableHandUids.has(cardUid)) {
-      const reason = query.whyNotCard(state, humanSeat, cardUid);
-      if (reason && e.pointerType === 'mouse') showToast(reason);
-      return;
-    }
+    if (!playableHandUids.has(cardUid)) return;
 
-    setDrag({
+    finishDrag();
+    setRetreatArmed(false);
+
+    const isOverBattlefield = (clientX: number, clientY: number): boolean => {
+      const el = document.elementFromPoint(clientX, clientY);
+      if (!el) return false;
+      if (el.closest('.pf-player-bar') || el.closest('.pf-top-hud')) return false;
+      return Boolean(el.closest('.pf-table-main') || el.closest('.pf-arena'));
+    };
+
+    const initial: DragState = {
       cardUid,
       cardId,
+      pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
       x: e.clientX,
       y: e.clientY,
       active: false,
       pointerType: e.pointerType,
-    });
+      overBattlefield: false,
+    };
+    dragRef.current = initial;
+    setDrag(initial);
+
+    const onMove = (ev: PointerEvent) => {
+      const cur = dragRef.current;
+      if (!cur || ev.pointerId !== cur.pointerId) return;
+      const dist = Math.hypot(ev.clientX - cur.startX, ev.clientY - cur.startY);
+      const thresh = cur.pointerType === 'touch' ? 10 : 6;
+      if (!cur.active && dist >= thresh) {
+        onHoverLeaveRef.current();
+        setToast(null);
+        const next: DragState = {
+          ...cur,
+          active: true,
+          x: ev.clientX,
+          y: ev.clientY,
+          overBattlefield: isOverBattlefield(ev.clientX, ev.clientY),
+        };
+        dragRef.current = next;
+        setDrag(next);
+      } else if (cur.active) {
+        const next: DragState = {
+          ...cur,
+          x: ev.clientX,
+          y: ev.clientY,
+          overBattlefield: isOverBattlefield(ev.clientX, ev.clientY),
+        };
+        dragRef.current = next;
+        setDrag(next);
+      }
+    };
+
+    const onUp = (ev: PointerEvent) => {
+      const cur = dragRef.current;
+      if (!cur || ev.pointerId !== cur.pointerId) return;
+
+      if (cur.active) {
+        suppressNextClickRef.current = performance.now();
+        onHoverLeaveRef.current();
+        const el = document.elementFromPoint(ev.clientX, ev.clientY);
+        const outsidePlayArea = Boolean(!el || el.closest('.pf-player-bar') || el.closest('.pf-top-hud'));
+        if (!outsidePlayArea && el) {
+          const actions = myActionsRef.current;
+          const monSlot = el.closest('[data-pokemon-uid]') as HTMLElement | null;
+          const benchSlot = el.closest('[data-bench-slot]') as HTMLElement | null;
+          const uid = cur.cardUid;
+
+          if (monSlot && monSlot.dataset.pokemonUid) {
+            const targetUid = monSlot.dataset.pokemonUid;
+            const match = actions.find(
+              a =>
+                (a.type === 'EVOLVE_POKEMON' || a.type === 'ATTACH_ENERGY' || a.type === 'ATTACH_TOOL') &&
+                a.cardUid === uid &&
+                a.targetUid === targetUid
+            );
+            if (match) {
+              onActionRef.current(match);
+              finishDrag();
+              return;
+            }
+          }
+          if (benchSlot) {
+            const slotIndex = Number(benchSlot.dataset.benchSlot);
+            const basicAct = actions.find(a => a.type === 'PLAY_BASIC' && a.cardUid === uid);
+            if (basicAct && basicAct.type === 'PLAY_BASIC') {
+              onActionRef.current({ ...basicAct, slotIndex });
+              finishDrag();
+              return;
+            }
+            const diveAct = actions.find(a => a.type === 'USE_ABILITY' && a.fromHandCardUid === uid);
+            if (diveAct) {
+              onActionRef.current(diveAct);
+              finishDrag();
+              return;
+            }
+          }
+          const trainerAct = actions.find(
+            a => (a.type === 'PLAY_ITEM' || a.type === 'PLAY_SUPPORTER' || a.type === 'PLAY_STADIUM') && a.cardUid === uid
+          );
+          if (trainerAct) {
+            onActionRef.current(trainerAct);
+            finishDrag();
+            return;
+          }
+          const basicFallback = actions.find(a => a.type === 'PLAY_BASIC' && a.cardUid === uid);
+          if (basicFallback) {
+            onActionRef.current(basicFallback);
+            finishDrag();
+            return;
+          }
+          const diveFallback = actions.find(a => a.type === 'USE_ABILITY' && a.fromHandCardUid === uid);
+          if (diveFallback) {
+            onActionRef.current(diveFallback);
+            finishDrag();
+            return;
+          }
+          showToast('Drop onto a highlighted legal Pokémon or open Bench slot.');
+        }
+      }
+      finishDrag();
+    };
+
+    const onCancel = (ev: PointerEvent) => {
+      const cur = dragRef.current;
+      if (!cur || ev.pointerId !== cur.pointerId) return;
+      onHoverLeaveRef.current();
+      finishDrag();
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+    cleanupDragListenersRef.current = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+    };
   };
 
   const handleHandCardClick = (cardUid: string) => {
-    if (performance.now() - suppressNextClickRef.current < 260) return;
+    if (performance.now() - suppressNextClickRef.current < 320) return;
     if (!isMyMain) return;
     if (!playableHandUids.has(cardUid)) {
       const reason = query.whyNotCard(state, humanSeat, cardUid);
       showToast(reason || 'Cannot play this card right now.');
       return;
     }
-
-    if (isBoardPlayableCard(cardUid)) {
-      const act = myActions.find(
-        a => (a.type === 'PLAY_ITEM' || a.type === 'PLAY_SUPPORTER' || a.type === 'PLAY_STADIUM') && a.cardUid === cardUid
-      );
-      if (act) {
-        onAction(act);
-        setArmedCardUid(null);
-        return;
-      }
-    }
-    const dive = myActions.find(a => a.type === 'USE_ABILITY' && a.fromHandCardUid === cardUid);
-    if (dive) {
-      onAction(dive);
-      setArmedCardUid(null);
-      return;
-    }
-    setRetreatArmed(false);
-    setArmedCardUid(prev => (prev === cardUid ? null : cardUid));
+    showToast('Drag card onto the battlefield to play.');
   };
 
   const handleMyPokemonClick = (mon: PokemonInPlay) => {
-    if (!isMyMain) return;
-    if (retreatArmed) {
-      const rAct = myActions.find(a => a.type === 'RETREAT' && a.benchUid === mon.uid);
-      if (rAct) {
-        onAction(rAct);
-        setRetreatArmed(false);
-        return;
-      }
-    }
-    if (armedCardUid) {
-      const act = myActions.find(
-        a =>
-          (a.type === 'EVOLVE_POKEMON' || a.type === 'ATTACH_ENERGY' || a.type === 'ATTACH_TOOL') &&
-          a.cardUid === armedCardUid &&
-          a.targetUid === mon.uid
-      );
-      if (act) {
-        onAction(act);
-        setArmedCardUid(null);
-        return;
-      }
-      showToast('That card cannot be played onto this Pokémon.');
-    }
-  };
-
-  const handleBenchEmptyClick = (slotIndex: number) => {
-    if (!isMyMain || !armedCardUid) return;
-    const basicAct = myActions.find(a => a.type === 'PLAY_BASIC' && a.cardUid === armedCardUid);
-    if (basicAct && basicAct.type === 'PLAY_BASIC') {
-      onAction({ ...basicAct, slotIndex });
-      setArmedCardUid(null);
+    if (!isMyMain || !retreatArmed) return;
+    const rAct = myActions.find(a => a.type === 'RETREAT' && a.benchUid === mon.uid);
+    if (rAct) {
+      onAction(rAct);
+      setRetreatArmed(false);
     }
   };
 
@@ -516,21 +526,18 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           </div>
 
           {/* Dedicated Stadium Pedestal */}
-          <div className={`pf-stadium-pedestal ${pv.stadium ? 'occupied' : ''} ${canUseStadium ? 'can-use' : ''}`}>
+          <div className={`pf-stadium-pedestal ${pv.stadium ? 'occupied' : ''} ${canUseStadium ? 'can-use' : ''} ${canDropToStadium ? 'drop-legal' : ''}`}>
             {pv.stadium ? (
               <div className="pf-stadium-card-wrap">
                 <CardFace
                   cardId={pv.stadium.card.cardId}
                   compact
                   playable={canUseStadium}
-                  onHoverEnter={(id, r) => onHoverZoom(id, r)}
+                  onHoverEnter={(id, r, _m, src) => onHoverZoom(id, r, undefined, undefined, src)}
                   onHoverLeave={onHoverLeave}
-                  onZoom={(id, r) => onPinnedZoom(id, r)}
-                  onClick={e => {
+                  onClick={() => {
                     if (canUseStadium) {
                       onAction({ type: 'USE_STADIUM', seat: humanSeat });
-                    } else {
-                      onPinnedZoom(pv.stadium!.card.cardId, e.currentTarget.getBoundingClientRect());
                     }
                   }}
                 />
@@ -568,7 +575,12 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         </aside>
 
         {/* CENTER COURT: Opponent Bench -> Opponent Active VS Player Active (+ Inline Attack Plaques) -> Player Bench */}
-        <section className="pf-center-court">
+        <section
+          className={`pf-center-court ${canDropToBoard ? 'drop-board-ready' : ''} ${
+            canDropToBoard && drag?.overBattlefield ? 'drop-board-hover' : ''
+          }`}
+          data-testid="battlefield-court"
+        >
           {/* Opponent Bench */}
           <div className={`pf-bench-row opp ${oppBenchWide ? 'wide-8' : ''}`}>
             {pv.opponent.bench.map((mon, idx) => (
@@ -579,9 +591,10 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     pokemon={mon}
                     maxHp={query.effectiveMaxHp(state, pv.opponent.seat, mon)}
                     animState={getAnimState(mon, false)}
-                    onHoverEnter={(id, r, m) => onHoverZoom(id, r, m, query.effectiveMaxHp(state, pv.opponent.seat, mon))}
+                    onHoverEnter={(id, r, m, src) =>
+                      onHoverZoom(id, r, m, query.effectiveMaxHp(state, pv.opponent.seat, mon), src)
+                    }
                     onHoverLeave={onHoverLeave}
-                    onZoom={(id, r, m) => onPinnedZoom(id, r, m, query.effectiveMaxHp(state, pv.opponent.seat, mon))}
                   />
                 ) : (
                   <span className="pf-slot-label">Bench</span>
@@ -601,13 +614,10 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     pokemon={pv.opponent.active}
                     maxHp={query.effectiveMaxHp(state, pv.opponent.seat, pv.opponent.active)}
                     animState={getAnimState(pv.opponent.active, false)}
-                    onHoverEnter={(id, r, m) =>
-                      onHoverZoom(id, r, m, query.effectiveMaxHp(state, pv.opponent.seat, pv.opponent.active!))
+                    onHoverEnter={(id, r, m, src) =>
+                      onHoverZoom(id, r, m, query.effectiveMaxHp(state, pv.opponent.seat, pv.opponent.active!), src)
                     }
                     onHoverLeave={onHoverLeave}
-                    onZoom={(id, r, m) =>
-                      onPinnedZoom(id, r, m, query.effectiveMaxHp(state, pv.opponent.seat, pv.opponent.active!))
-                    }
                   />
                 ) : (
                   <span className="pf-slot-label">Opp Active</span>
@@ -639,13 +649,10 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                       const abDef = getCard(pv.me.active!.cardId).abilities?.[first.abilityIndex];
                       return abDef ? { name: abDef.name, onUse: () => onAction(first) } : null;
                     })()}
-                    onHoverEnter={(id, r, m) =>
-                      onHoverZoom(id, r, m, query.effectiveMaxHp(state, humanSeat, pv.me.active!))
+                    onHoverEnter={(id, r, m, src) =>
+                      onHoverZoom(id, r, m, query.effectiveMaxHp(state, humanSeat, pv.me.active!), src)
                     }
                     onHoverLeave={onHoverLeave}
-                    onZoom={(id, r, m) =>
-                      onPinnedZoom(id, r, m, query.effectiveMaxHp(state, humanSeat, pv.me.active!))
-                    }
                   />
                 ) : (
                   <span className="pf-slot-label">Your Active</span>
@@ -703,7 +710,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                       if (!isMyMain) showToast('Wait for your Main Phase to retreat.');
                       else if (retreatReason) showToast(retreatReason);
                       else {
-                        setArmedCardUid(null);
                         setRetreatArmed(r => !r);
                       }
                     }}
@@ -720,12 +726,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     )}
                   </button>
                 </div>
-
-                {armedCardUid && (
-                  <div className="pf-armed-callout">
-                    Target glowing Pokémon or Bench slot
-                  </div>
-                )}
               </div>
             </div>
           </div>
@@ -750,7 +750,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   className={`pf-slot bench-slot me ${isTarget ? 'target-legal' : ''} ${isOpenDrop ? 'drop-legal' : ''}`}
                   data-bench-slot={idx}
                   data-pokemon-uid={mon?.uid || ''}
-                  onClick={() => (mon ? handleMyPokemonClick(mon) : handleBenchEmptyClick(idx))}
+                  onClick={() => mon && handleMyPokemonClick(mon)}
                 >
                   {mon ? (
                     <CardFace
@@ -760,9 +760,10 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                       playable={isTarget}
                       animState={getAnimState(mon, true)}
                       abilityBadge={abBadge}
-                      onHoverEnter={(id, r, m) => onHoverZoom(id, r, m, query.effectiveMaxHp(state, humanSeat, mon))}
+                      onHoverEnter={(id, r, m, src) =>
+                        onHoverZoom(id, r, m, query.effectiveMaxHp(state, humanSeat, mon), src)
+                      }
                       onHoverLeave={onHoverLeave}
-                      onZoom={(id, r, m) => onPinnedZoom(id, r, m, query.effectiveMaxHp(state, humanSeat, mon))}
                     />
                   ) : (
                     <span className="pf-slot-label">{isOpenDrop ? '+ Drop' : `Bench ${idx + 1}`}</span>
@@ -922,7 +923,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         <div className="pf-hand-center" data-testid="player-hand">
           {pv.me.hand.map((card, i) => {
             const isPlayable = isMyMain && playableHandUids.has(card.uid);
-            const isArmed = armedCardUid === card.uid;
             const isBeingDragged = drag?.active && drag.cardUid === card.uid;
             const mid = (handCount - 1) / 2;
             const offset = i - mid;
@@ -931,7 +931,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             return (
               <div
                 key={card.uid}
-                className={`pf-hand-card-wrap ${isArmed ? 'armed' : ''}`}
+                className={`pf-hand-card-wrap ${isPlayable ? 'playable-card' : ''}`}
+                data-hand-uid={card.uid}
                 style={
                   {
                     '--hand-overlap': `${handOverlap}px`,
@@ -945,11 +946,11 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   cardId={card.cardId}
                   playable={isPlayable}
                   dimmed={isMyMain && !isPlayable}
+                  disableZoom={Boolean(drag?.active)}
                   onPointerDown={e => handleHandCardPointerDown(e, card.uid, card.cardId)}
                   onClick={() => handleHandCardClick(card.uid)}
-                  onHoverEnter={(id, r) => !drag?.active && onHoverZoom(id, r)}
+                  onHoverEnter={(id, r, m, src) => !drag?.active && onHoverZoom(id, r, m, undefined, src)}
                   onHoverLeave={onHoverLeave}
-                  onZoom={(id, r) => onPinnedZoom(id, r)}
                 />
               </div>
             );
@@ -961,11 +962,25 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         </div>
       </footer>
 
-      {/* DRAG GHOST (Rule 31) */}
+      {/* DRAG GHOST & DROP HINT (Rule 31) */}
       {drag?.active && (
-        <div className="pf-drag-ghost" style={{ left: drag.x, top: drag.y }}>
-          <CardFace cardId={drag.cardId} playable />
-        </div>
+        <>
+          <div className="pf-drop-hint-pill">
+            {targetableMyPokemonUids.size > 0
+              ? 'Drop onto a highlighted Pokémon'
+              : canDropToStadium
+                ? 'Drop onto the battlefield to set Stadium'
+                : canDropToBenchSlot
+                  ? 'Drop onto the battlefield or an open Bench slot'
+                  : 'Drop onto the battlefield to play'}
+          </div>
+          <div
+            className={`pf-drag-ghost ${drag.pointerType !== 'mouse' ? 'touch' : ''}`}
+            style={{ left: drag.x, top: drag.y }}
+          >
+            <CardFace cardId={drag.cardId} playable disableZoom />
+          </div>
+        </>
       )}
 
       {/* KINETIC COMBAT & TABLETOP FX LAYER (Rule 34) */}
@@ -1026,7 +1041,11 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                 <div className="pf-card-grid">
                   {pileModal.cardIds.map((cid, i) => (
                     <div key={`${cid}-${i}`} className="pf-grid-item">
-                      <CardFace cardId={cid} showZoomLens onZoom={(id, r) => onPinnedZoom(id, r)} />
+                      <CardFace
+                        cardId={cid}
+                        onHoverEnter={(id, r, m, src) => onHoverZoom(id, r, m, undefined, src)}
+                        onHoverLeave={onHoverLeave}
+                      />
                     </div>
                   ))}
                 </div>
@@ -1042,7 +1061,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           state={state}
           pending={pv.pending}
           onAction={onAction}
-          onZoom={(id, r, m) => onPinnedZoom(id, r, m)}
+          onHoverZoom={onHoverZoom}
+          onHoverLeave={onHoverLeave}
         />
       )}
 

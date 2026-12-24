@@ -130,8 +130,8 @@ button:disabled {
   height: 100dvh;
   overflow-y: auto;
   overflow-x: hidden;
-  display: grid;
-  grid-auto-rows: max-content;
+  display: flex;
+  flex-direction: column;
   background:
     radial-gradient(ellipse 90% 60% at 50% -10%, rgba(14, 165, 233, 0.25), transparent 65%),
     radial-gradient(ellipse 65% 45% at 85% 100%, rgba(249, 115, 22, 0.16), transparent 60%),
@@ -140,9 +140,12 @@ button:disabled {
 
 .pf-screen-inner {
   width: 100%;
-  max-width: 1360px;
+  max-width: 1200px;
+  min-width: 0;
   margin: 0 auto;
-  padding: 24px clamp(16px, 3vw, 36px) 40px;
+  padding: clamp(12px, 2.2vh, 24px) clamp(14px, 2.4vw, 32px) clamp(16px, 2.8vh, 32px);
+  padding-left: max(clamp(14px, 2.4vw, 32px), env(safe-area-inset-left));
+  padding-right: max(clamp(14px, 2.4vw, 32px), env(safe-area-inset-right));
 }
 
 .pf-hero {
@@ -150,28 +153,33 @@ button:disabled {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: clamp(20px, 5vh, 52px) 16px 24px;
+  width: 100%;
+  min-width: 0;
+  padding: clamp(6px, 2.2vh, 28px) 0 clamp(8px, 1.8vh, 16px);
 }
 
 .pf-stadium-crest {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+  padding: 5px 14px;
   border-radius: 999px;
   background: rgba(14, 165, 233, 0.14);
   border: 1px solid rgba(56, 189, 248, 0.35);
   color: #7dd3fc;
-  font-size: 12px;
+  font-size: clamp(10px, 1.15vw, 12px);
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  margin-bottom: 14px;
+  margin-bottom: clamp(8px, 1.4vh, 14px);
 }
 
 .pf-title-wordmark {
   margin: 0;
-  font-size: clamp(40px, 6.5vw, 76px);
+  font-size: clamp(32px, 5.6vw, 68px);
   font-weight: 900;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -184,18 +192,18 @@ button:disabled {
 }
 
 .pf-subtitle {
-  margin: 12px 0 0;
+  margin: clamp(6px, 1.2vh, 12px) 0 0;
   max-width: 640px;
   color: var(--pf-muted);
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: clamp(13px, 1.35vw, 15px);
+  line-height: 1.45;
 }
 
 .pf-continue-card {
   width: 100%;
-  max-width: 780px;
-  margin: 22px auto 0;
-  padding: 18px 22px;
+  max-width: 820px;
+  margin: clamp(12px, 2vh, 20px) auto 0;
+  padding: clamp(12px, 1.8vh, 16px) clamp(14px, 2vw, 20px);
   border-radius: 14px;
   background: linear-gradient(135deg, rgba(14, 165, 233, 0.18), rgba(17, 32, 56, 0.92));
   border: 1px solid rgba(56, 189, 248, 0.55);
@@ -204,37 +212,44 @@ button:disabled {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  text-align: left;
+  gap: 12px;
+}
+
+.pf-continue-info {
+  min-width: 0;
+  flex: 1 1 280px;
 }
 
 .pf-continue-info h3 {
   margin: 0 0 4px;
-  font-size: 16px;
+  font-size: clamp(14px, 1.5vw, 16px);
   color: #e0f2fe;
 }
 
 .pf-continue-meta {
-  font-size: 13px;
+  font-size: 12.5px;
   color: #cbd5e1;
 }
 
 .pf-mode-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(10px, 1.4vw, 16px);
   width: 100%;
-  max-width: 1060px;
-  margin: 26px auto 0;
+  max-width: 1080px;
+  margin: clamp(14px, 2.4vh, 24px) auto 0;
 }
 
 .pf-mode-card {
-  padding: 20px;
+  padding: clamp(14px, 2vh, 20px);
   border-radius: 14px;
   background: linear-gradient(180deg, rgba(24, 44, 77, 0.85), rgba(12, 24, 43, 0.92));
   border: 1px solid var(--pf-border);
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
   text-align: left;
   transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -247,27 +262,46 @@ button:disabled {
 
 .pf-mode-card h3 {
   margin: 0;
-  font-size: 18px;
+  font-size: clamp(15px, 1.5vw, 18px);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
 .pf-mode-card p {
   margin: 0;
-  font-size: 13px;
+  font-size: clamp(12px, 1.2vw, 13px);
   color: var(--pf-muted);
   line-height: 1.45;
   flex: 1;
 }
 
+.pf-mode-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .pf-footer-notice {
-  margin-top: 28px;
+  margin-top: clamp(14px, 2.2vh, 24px);
   text-align: center;
-  font-size: 12px;
+  font-size: 11.5px;
+  line-height: 1.45;
   color: #64748b;
   max-width: 780px;
   margin-left: auto;
   margin-right: auto;
+}
+
+@media (max-width: 860px) {
+  .pf-mode-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .pf-mode-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ============================================================================
@@ -696,6 +730,7 @@ button:disabled {
 
 /* --- CENTER ARENA COURT (Symmetric Bench -> Active Clash -> Bench) --- */
 .pf-center-court {
+  position: relative;
   display: grid;
   grid-template-rows: auto 1fr auto;
   align-items: center;
@@ -704,6 +739,44 @@ button:disabled {
   min-height: 0;
   min-width: 0;
   padding: 2px 0;
+  border-radius: 16px;
+  transition: box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.pf-center-court.drop-board-ready {
+  box-shadow: inset 0 0 0 2px rgba(56, 189, 248, 0.55), inset 0 0 36px rgba(14, 165, 233, 0.18);
+  background: rgba(14, 165, 233, 0.06);
+}
+
+.pf-center-court.drop-board-ready.drop-board-hover {
+  box-shadow: inset 0 0 0 2.5px #38bdf8, inset 0 0 48px rgba(56, 189, 248, 0.28);
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.pf-stadium-pedestal.drop-legal .pf-stadium-empty,
+.pf-stadium-pedestal.drop-legal .pf-stadium-card-wrap {
+  border-style: solid;
+  border-color: #38bdf8;
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.65);
+}
+
+.pf-drop-hint-pill {
+  position: fixed;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 155;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(6, 14, 30, 0.92);
+  border: 1.5px solid #38bdf8;
+  color: #e0f2fe;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), 0 0 18px rgba(56, 189, 248, 0.35);
 }
 
 .pf-bench-row {
@@ -1238,14 +1311,19 @@ button:disabled {
   margin-left: 0;
 }
 
-.pf-hand-card-wrap:hover,
-.pf-hand-card-wrap.armed {
-  transform: translateY(-22px) rotate(0deg) scale(1.1);
-  z-index: 40;
+@media (hover: hover) and (pointer: fine) {
+  .pf-hand-card-wrap:hover {
+    transform: translateY(-22px) rotate(0deg) scale(1.1);
+    z-index: 40;
+  }
 }
 
-.pf-hand-card-wrap.armed .pf-card {
-  box-shadow: 0 0 0 2.5px #fbbf24, 0 14px 28px rgba(251, 191, 36, 0.52);
+.pf-hand-card-wrap.playable-card .pf-card {
+  cursor: grab;
+}
+
+.pf-hand-card-wrap.playable-card .pf-card:active {
+  cursor: grabbing;
 }
 
 .pf-hand-right-meta {
@@ -1677,13 +1755,16 @@ button:disabled {
   position: fixed;
   z-index: 200;
   pointer-events: none;
-  width: 290px;
+  width: min(290px, calc(100dvw - 20px));
+  max-height: calc(100dvh - 20px);
   border-radius: 14px;
   overflow: hidden;
   border: 2px solid #38bdf8;
   background: linear-gradient(170deg, #132542 0%, #081223 100%);
   box-shadow: 0 22px 60px rgba(0, 0, 0, 0.8), 0 0 32px rgba(56, 189, 248, 0.35);
   color: #f8fafc;
+  display: flex;
+  flex-direction: column;
 }
 
 .pf-zoom-layer.interactive {
@@ -1692,7 +1773,8 @@ button:disabled {
 
 .pf-zoom-art {
   width: 100%;
-  height: 152px;
+  height: clamp(104px, 24dvh, 152px);
+  flex-shrink: 0;
   position: relative;
   overflow: hidden;
 }
@@ -1710,6 +1792,8 @@ button:disabled {
   gap: 7px;
   font-size: 12px;
   line-height: 1.4;
+  overflow-y: auto;
+  min-height: 0;
 }
 
 .pf-zoom-header {
@@ -1910,6 +1994,10 @@ button:disabled {
   height: 146px;
   transform: translate(-50%, -50%) rotate(-3deg) scale(1.06);
   filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.72));
+}
+
+.pf-drag-ghost.touch {
+  transform: translate(-50%, -78%) rotate(-3deg) scale(1.08);
 }
 
 /* ============================================================================

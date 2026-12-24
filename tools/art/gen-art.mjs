@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import sharp from 'sharp';
-import { AUDITION_STYLES, DEFAULT_STYLE_ID, SUBJECT_BY_NAME } from './subjects.mjs';
+import { ANIME_STYLES, AUDITION_STYLES, DEFAULT_STYLE_ID, SUBJECT_BY_NAME } from './subjects.mjs';
 
 const FLUX_URL = process.env.FLUX_URL || 'http://127.0.0.1:7880';
 const args = process.argv.slice(2);
@@ -30,8 +30,25 @@ const onlyName = onlyIdx >= 0 ? args[onlyIdx + 1] : null;
 const styleIdx = args.indexOf('--style');
 const styleId = styleIdx >= 0 ? args[styleIdx + 1] : DEFAULT_STYLE_ID;
 
-const STYLE = AUDITION_STYLES.find(s => s.id === styleId);
+const STYLE =
+  ANIME_STYLES.find(s => s.id === styleId) ||
+  AUDITION_STYLES.find(s => s.id === styleId);
 if (!STYLE) throw new Error(`Unknown style id: ${styleId}`);
+
+function buildPromptForCard(card, subj) {
+  if ('prefix' in STYLE) {
+    let prefix = STYLE.prefix;
+    if (card.supertype === 'Pokemon') {
+      prefix =
+        'polished vibrant 2D Japanese anime collector illustration of a cute non-human fantasy monster creature, appealing expressive monster proportions, radiant jewel-like anime eyes';
+    } else if (!(card.supertype === 'Trainer' && card.trainerSubtype === 'Supporter')) {
+      prefix =
+        'polished vibrant 2D Japanese anime collector illustration, iconic bright stylized anime item and scenery art';
+    }
+    return `${prefix}, ${subj}, ${STYLE.suffix}`;
+  }
+  return `${subj}, ${STYLE.clause}`;
+}
 
 const MASTERS_DIR = path.resolve('art/masters');
 const AUDITION_DIR = path.resolve('art/audition');
@@ -45,6 +62,8 @@ const cardsTs = fs.readFileSync('src/data/cards.generated.ts', 'utf8');
 const cardPairs = JSON.parse(cardsTs.slice(cardsTs.indexOf('= [') + 2, cardsTs.lastIndexOf(']') + 1)).map(c => ({
   id: c.id,
   name: c.name,
+  supertype: c.supertype,
+  trainerSubtype: c.trainerSubtype || null,
 }));
 
 function slugOf(name) {
@@ -57,7 +76,13 @@ for (const cp of cardPairs) {
   const slug = slugOf(cp.name);
   if (!seenSlugs.has(slug)) {
     seenSlugs.add(slug);
-    uniqueCards.push({ slug, name: cp.name, sampleId: cp.id });
+    uniqueCards.push({
+      slug,
+      name: cp.name,
+      sampleId: cp.id,
+      supertype: cp.supertype,
+      trainerSubtype: cp.trainerSubtype,
+    });
   }
 }
 
@@ -244,7 +269,7 @@ if (Number.isFinite(limit)) queue = queue.slice(0, limit);
 console.log(`Art batch plan: style=${STYLE.id} (${STYLE.name}), ${queue.length} cards to render (${uniqueCards.length} total unique).`);
 if (dryRun) {
   for (const u of queue.slice(0, 10)) {
-    console.log(`  ${u.slug}: ${SUBJECT_BY_NAME[u.name]}, ${STYLE.clause}`);
+    console.log(`  ${u.slug}: ${buildPromptForCard(u, SUBJECT_BY_NAME[u.name])}`);
   }
   if (queue.length > 10) console.log(`  ... and ${queue.length - 10} more`);
   process.exit(0);
@@ -261,9 +286,9 @@ try {
   for (const u of queue) {
     const subj = SUBJECT_BY_NAME[u.name];
     if (!subj) throw new Error(`Missing subject for ${u.name}`);
-    const prompt = `${subj}, ${STYLE.clause}`;
-    const seedOffset = force ? 1 : 0;
-    const seed = deterministicSeed(u.slug, seedOffset);
+    const prompt = buildPromptForCard(u, subj);
+    const seedOffset = force ? 500 : 0;
+    const seed = deterministicSeed(`${u.slug}-style-${STYLE.id}`, seedOffset);
     const masterPath = path.join(MASTERS_DIR, `${u.slug}.png`);
     const outPath = path.join(OUT_DIR, `${u.slug}.webp`);
 
