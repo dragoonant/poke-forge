@@ -1,7 +1,7 @@
 # Poke Forge — Status
 
 **Updated:** 2026-12-24
-**Current Milestone:** M8 Complete (14 Live Standard Decks, 174 Cards, Strict A4 Rules, 172 Style A Card Art, 35 Audio MP3s)
+**Current Milestone:** M9 Complete (PTCGO / Live + Hearthstone Championship Arena Battlefield Overhaul, 14 Live Standard Decks, 174 Cards, 173 WebP Art Assets, 35 Audio MP3s)
 **Live URL:** https://dragoonant.github.io/poke-forge/
 **Audio Audition:** https://dragoonant.github.io/poke-forge/sounds.html
 
@@ -16,3 +16,4 @@
 - [x] M6: Local Audio Studio 30 multi-take SFX + 5 Stadium music tracks, FFmpeg loudness-levelled, wired to `sounds.html` (pending owner ear verification)
 - [x] M7: Rule 21 `check-look.mjs`, full gate + Playwright E2E green, local studios stopped, `tabletop-kb` updated, `HANDOFF.md` written
 - [x] M8: Owner morning-review expansion — strict `Corkscrew Dive` Yes/No prompt & mandatory `Tuck Tail`, plus 4 new Standard archetypes (`Alakazam Dusknoir`, `Greninja ex`, `Slowking Toolbox`, `Basic Box`) → **14 live Standard decks / 174 cards / 172 Style A illustrations**
+- [x] M9: Battlefield UI Overhaul (PTCGO / Live + Hearthstone inspired) — Flux-generated woven Championship Arena playmat (`public/art/playmat/stadium-mat.webp`), dynamic Stadium lighting atmospheres, Classic PTCGO 3-column layout (2×3 physical Prize Card stacks left, 3D stacked Deck & Discard right, dead-center Active clash with inline Attack/Retreat plaques & in-play Ability triggers), Hearthstone metallic End Turn orb (`jobs-done` emerald pulse), Trainer Medallions, gentle fanned hand, custom elemental SVG Energy icons (`EnergyIcon.tsx`), sculpted acrylic damage chips, Special Condition aura chips, and full kinetic combat FX (`BattleFxLayer.tsx`: card lunges, hit-stop recoil, elemental bursts, spinning 3D coin flips, evolution light pillars, KO shatter, flying Prize cards)

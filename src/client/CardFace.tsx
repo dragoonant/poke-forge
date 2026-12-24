@@ -1,8 +1,11 @@
 import React from 'react';
 import { getCard } from '../data/index';
 import { getCardArtUrl } from './artManifest';
-import { getTypePalette, SYMBOL_TO_TYPE } from './typeTheme';
+import { EnergyIcon } from './EnergyIcon';
+import { getTypePalette } from './typeTheme';
 import type { PokemonInPlay } from '../engine/types';
+
+export type CardAnimState = 'lunge-up' | 'lunge-down' | 'hit' | 'evolve' | 'ko' | null;
 
 export interface CardFaceProps {
   cardId: string;
@@ -12,12 +15,23 @@ export interface CardFaceProps {
   dimmed?: boolean;
   countBadge?: number;
   showZoomLens?: boolean;
+  compact?: boolean;
+  animState?: CardAnimState;
+  abilityBadge?: { name: string; onUse: () => void } | null;
   onZoom?: (cardId: string, rect: DOMRect, pokemon?: PokemonInPlay) => void;
   onHoverEnter?: (cardId: string, rect: DOMRect, pokemon?: PokemonInPlay) => void;
   onHoverLeave?: () => void;
   onClick?: (e: React.MouseEvent) => void;
   onPointerDown?: (e: React.PointerEvent) => void;
 }
+
+const CONDITION_META: Record<string, { label: string; cls: string; glyph: string }> = {
+  Poisoned:  { label: 'PSN', cls: 'poison', glyph: '☠' },
+  Burned:    { label: 'BRN', cls: 'burn', glyph: '🔥' },
+  Asleep:    { label: 'SLP', cls: 'asleep', glyph: 'Z' },
+  Paralyzed: { label: 'PAR', cls: 'paralyzed', glyph: '⚡' },
+  Confused:  { label: 'CNF', cls: 'confused', glyph: '★' },
+};
 
 export const CardFace: React.FC<CardFaceProps> = ({
   cardId,
@@ -27,6 +41,9 @@ export const CardFace: React.FC<CardFaceProps> = ({
   dimmed,
   countBadge,
   showZoomLens,
+  compact,
+  animState,
+  abilityBadge,
   onZoom,
   onHoverEnter,
   onHoverLeave,
@@ -35,13 +52,13 @@ export const CardFace: React.FC<CardFaceProps> = ({
 }) => {
   const def = getCard(cardId);
   const artUrl = getCardArtUrl(cardId);
-  const palette = getTypePalette(
+  const resolvedType =
     def.supertype === 'Pokemon'
       ? def.energyType
       : def.supertype === 'Energy'
         ? def.provides
-        : 'Colorless'
-  );
+        : 'Colorless';
+  const palette = getTypePalette(resolvedType);
 
   const effectiveMax = maxHp ?? def.hp ?? 0;
   const damage = pokemon?.damage ?? 0;
@@ -53,9 +70,13 @@ export const CardFace: React.FC<CardFaceProps> = ({
     'pf-card',
     playable ? 'playable' : '',
     dimmed ? 'dimmed' : '',
+    compact ? 'compact' : '',
     def.ruleBox === 'ex' ? 'ex-card' : '',
     def.ruleBox === 'mega-ex' ? 'mega-card' : '',
+    def.tags.includes('tera') ? 'tera-card' : '',
     def.tags.includes('ace-spec') ? 'ace-card' : '',
+    def.supertype === 'Trainer' ? `trainer-${(def.trainerSubtype || 'item').toLowerCase()}` : '',
+    animState ? `pf-anim-${animState}` : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -63,17 +84,18 @@ export const CardFace: React.FC<CardFaceProps> = ({
   const artBg =
     def.supertype === 'Trainer'
       ? def.trainerSubtype === 'Supporter'
-        ? 'linear-gradient(145deg, #9a3412 0%, #431407 100%)'
+        ? 'linear-gradient(145deg, #c2410c 0%, #431407 100%)'
         : def.trainerSubtype === 'Stadium'
-          ? 'linear-gradient(145deg, #6b21a8 0%, #1e1b4b 100%)'
+          ? 'linear-gradient(145deg, #7e22ce 0%, #1e1b4b 100%)'
           : def.trainerSubtype === 'Tool'
             ? 'linear-gradient(145deg, #0f766e 0%, #042f2e 100%)'
-            : 'linear-gradient(145deg, #0369a1 0%, #082f49 100%)'
-      : `radial-gradient(circle at 50% 35%, ${palette.primary}66 0%, ${palette.dark} 75%)`;
+            : 'linear-gradient(145deg, #0284c7 0%, #082f49 100%)'
+      : `radial-gradient(circle at 50% 35%, ${palette.primary}66 0%, ${palette.dark} 78%)`;
 
   return (
     <div
       className={cardClasses}
+      style={{ '--card-type-color': palette.primary, '--card-type-glow': palette.glow } as React.CSSProperties}
       data-card-id={cardId}
       onClick={onClick}
       onPointerDown={onPointerDown}
@@ -88,57 +110,87 @@ export const CardFace: React.FC<CardFaceProps> = ({
         if (onZoom) onZoom(cardId, e.currentTarget.getBoundingClientRect(), pokemon);
       }}
     >
+      {/* Type-tinted top frame bar */}
       <div className="pf-card-head">
-        <span className="pf-card-name">{def.name}</span>
+        <span className="pf-card-name-wrap">
+          {def.supertype === 'Pokemon' && <EnergyIcon type={def.energyType} size={13} />}
+          {def.supertype === 'Energy' && (
+            <EnergyIcon type={def.provides} specialId={def.specialEnergyId} size={13} />
+          )}
+          <span className="pf-card-name">{def.name}</span>
+        </span>
         {def.supertype === 'Pokemon' && (
-          <span className="pf-card-hp">{pokemon ? `${remHp}/${effectiveMax}` : `${effectiveMax}`}</span>
+          <span className="pf-card-hp">
+            {pokemon ? (
+              <>
+                <span className="pf-hp-num">{remHp}</span>
+                <span className="pf-hp-max">/{effectiveMax}</span>
+              </>
+            ) : (
+              <span className="pf-hp-num">{effectiveMax}</span>
+            )}
+          </span>
         )}
       </div>
 
+      {/* Main Card Artwork Frame */}
       <div className="pf-card-art" style={{ background: artBg }}>
         {artUrl ? (
           <img src={artUrl} alt={def.name} loading="lazy" />
         ) : (
-          <svg viewBox="0 0 120 90" width="100%" height="100%" style={{ opacity: 0.92 }}>
-            <defs>
-              <radialGradient id={`g-${cardId}`} cx="50%" cy="40%" r="60%">
-                <stop offset="0%" stopColor={palette.accent} stopOpacity="0.85" />
-                <stop offset="100%" stopColor={palette.dark} stopOpacity="0.1" />
-              </radialGradient>
-            </defs>
-            <circle cx="60" cy="45" r="36" fill={`url(#g-${cardId})`} />
-            <circle cx="60" cy="45" r="24" fill="none" stroke={palette.accent} strokeWidth="2" strokeOpacity="0.65" />
-            <path d="M36 45h48" stroke={palette.accent} strokeWidth="1.5" strokeOpacity="0.45" />
-            <circle cx="60" cy="45" r="8" fill={palette.primary} stroke="#fff" strokeWidth="1.5" />
-            <text
-              x="60"
-              y="79"
-              textAnchor="middle"
-              fill="#f8fafc"
-              fontSize="9"
-              fontWeight="800"
-              letterSpacing="1.2"
-            >
-              {def.supertype === 'Pokemon'
-                ? (def.energyType || 'COLORLESS').toUpperCase()
-                : def.supertype === 'Trainer'
-                  ? (def.trainerSubtype || 'TRAINER').toUpperCase()
-                  : (def.provides || 'ENERGY').toUpperCase()}
-            </text>
-          </svg>
+          <div className="pf-card-art-fallback">
+            <EnergyIcon type={resolvedType} size={32} />
+          </div>
         )}
 
-        {(def.ruleBox === 'ex' || def.ruleBox === 'mega-ex' || def.tags.includes('ace-spec')) && (
+        {(def.ruleBox === 'ex' || def.ruleBox === 'mega-ex' || def.tags.includes('ace-spec') || def.tags.includes('tera')) && (
           <div className="pf-card-foil" />
         )}
 
+        {/* Rule Box / Count Badges */}
         <div className="pf-card-badges">
           {def.ruleBox === 'mega-ex' && <span className="pf-tag-pill mega">MEGA ex</span>}
-          {def.ruleBox === 'ex' && <span className="pf-tag-pill">ex</span>}
+          {def.ruleBox === 'ex' && <span className="pf-tag-pill ex">ex</span>}
           {def.tags.includes('tera') && <span className="pf-tag-pill tera">TERA</span>}
           {def.tags.includes('ace-spec') && <span className="pf-tag-pill ace">ACE</span>}
           {countBadge !== undefined && countBadge > 1 && <span className="pf-tag-pill">×{countBadge}</span>}
         </div>
+
+        {/* Attached Tool Side Ribbon */}
+        {pokemon?.tool && (
+          <div className="pf-tool-ribbon">
+            <span>⚙ {getCard(pokemon.tool.cardId).name}</span>
+          </div>
+        )}
+
+        {/* In-Play Ability Quick-Trigger Pill */}
+        {abilityBadge && (
+          <button
+            type="button"
+            className="pf-ability-pill"
+            onClick={e => {
+              e.stopPropagation();
+              abilityBadge.onUse();
+            }}
+          >
+            ✦ {abilityBadge.name}
+          </button>
+        )}
+
+        {/* Animated Special Condition Visual Aura */}
+        {pokemon && pokemon.conditions.length > 0 && (
+          <div className="pf-cond-aura-layer">
+            {pokemon.conditions.map(c => {
+              const meta = CONDITION_META[c] || { label: c.slice(0, 3).toUpperCase(), cls: 'poison', glyph: '●' };
+              return (
+                <span key={c} className={`pf-status-chip ${meta.cls}`}>
+                  <span>{meta.glyph}</span>
+                  <span>{meta.label}</span>
+                </span>
+              );
+            })}
+          </div>
+        )}
 
         {showZoomLens && onZoom && (
           <button
@@ -157,18 +209,14 @@ export const CardFace: React.FC<CardFaceProps> = ({
         )}
       </div>
 
-      {damage > 0 && <div className="pf-dmg-badge">-{damage}</div>}
-
-      {pokemon && pokemon.conditions.length > 0 && (
-        <div className="pf-status-row">
-          {pokemon.conditions.map(c => (
-            <span key={c} className="pf-status-chip">
-              {c.slice(0, 3).toUpperCase()}
-            </span>
-          ))}
+      {/* Sculpted Crimson Acrylic Damage Counter Chip */}
+      {damage > 0 && (
+        <div className="pf-dmg-chip">
+          <span className="pf-dmg-chip-val">{damage}</span>
         </div>
       )}
 
+      {/* Card Footer: HP Bar + PTCGO Attached Energy Stack / Attack Cost Preview */}
       <div className="pf-card-foot">
         {pokemon && effectiveMax > 0 && (
           <div className="pf-hp-bar-track">
@@ -177,35 +225,37 @@ export const CardFace: React.FC<CardFaceProps> = ({
         )}
         {pokemon ? (
           <div className="pf-energy-row">
-            {pokemon.energy.slice(0, 6).map(e => {
+            {pokemon.energy.slice(0, 7).map(e => {
               const ed = getCard(e.cardId);
-              const ep = getTypePalette(ed.provides);
               return (
-                <span key={e.uid} className="pf-orb" style={{ background: ep.primary }}>
-                  {ed.specialEnergyId === 'neo-upper-energy' ? '★' : ep.symbol}
-                </span>
+                <EnergyIcon
+                  key={e.uid}
+                  type={ed.provides}
+                  specialId={ed.specialEnergyId}
+                  size={15}
+                  className="pf-attached-orb"
+                />
               );
             })}
-            {pokemon.energy.length > 6 && <span style={{ fontSize: 9 }}>+{pokemon.energy.length - 6}</span>}
-            {pokemon.tool && <span className="pf-tag-pill" style={{ marginLeft: 'auto' }}>TOOL</span>}
+            {pokemon.energy.length > 7 && (
+              <span className="pf-energy-extra">+{pokemon.energy.length - 7}</span>
+            )}
+            {pokemon.energy.length === 0 && (
+              <span className="pf-stage-hint">{def.stage}</span>
+            )}
           </div>
         ) : def.supertype === 'Pokemon' ? (
           <div className="pf-energy-row" style={{ justifyContent: 'space-between' }}>
-            <span style={{ color: '#94a3b8' }}>{def.stage}</span>
-            <div style={{ display: 'flex', gap: 2 }}>
-              {(def.attacks?.[def.attacks.length - 1]?.cost || []).slice(0, 4).map((sym, i) => {
-                const tp = getTypePalette(SYMBOL_TO_TYPE[sym]);
-                return (
-                  <span key={i} className="pf-orb" style={{ background: tp.primary }}>
-                    {sym}
-                  </span>
-                );
-              })}
+            <span className="pf-stage-hint">{def.stage}</span>
+            <div style={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+              {(def.attacks?.[def.attacks.length - 1]?.cost || []).slice(0, 4).map((sym, i) => (
+                <EnergyIcon key={i} symbol={sym} size={13} />
+              ))}
             </div>
           </div>
         ) : (
-          <div style={{ color: '#94a3b8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {def.supertype === 'Trainer' ? def.trainerSubtype : def.energySubtype}
+          <div className="pf-trainer-sub-label">
+            {def.supertype === 'Trainer' ? def.trainerSubtype : `${def.energySubtype} Energy`}
           </div>
         )}
       </div>

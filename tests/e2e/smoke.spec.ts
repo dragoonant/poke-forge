@@ -47,19 +47,32 @@ test.describe('Poke Forge Real-Browser Gates (Rules 8, 22, 24, 28-34)', () => {
     await page.getByTestId('start-duel-btn').click();
     await expect(page.getByTestId('battle-arena')).toBeVisible();
 
-    // Complete setup (Active + Bench confirm)
-    const modal = page.getByTestId('pending-modal');
-    await expect(modal).toBeVisible();
-    await modal.locator('.pf-grid-item').first().click();
-    await page.getByTestId('pending-confirm-btn').click();
-
-    // If SETUP_BENCH appears, confirm it
-    if (await page.getByTestId('pending-modal').isVisible()) {
-      const btn = page.getByTestId('pending-confirm-btn');
-      if (await btn.isVisible()) await btn.click();
+    // Complete setup (Active, Bench, and optional Mulligan draw)
+    for (let step = 0; step < 6; step++) {
+      const s = await page.evaluate(() => (window as any).__pokeForge?.getStateSummary());
+      if (s && s.turn >= 1) break;
+      const modal = page.getByTestId('pending-modal');
+      if (await modal.isVisible().catch(() => false)) {
+        const gridItem = modal.locator('.pf-grid-item').first();
+        const confirmBtn = page.getByTestId('pending-confirm-btn');
+        if (await confirmBtn.isVisible().catch(() => false)) {
+          if (await confirmBtn.isDisabled()) {
+            await gridItem.click();
+          }
+          await confirmBtn.click();
+        } else {
+          await modal.locator('.pf-modal-body button').first().click();
+        }
+      }
+      await page.waitForTimeout(250);
     }
 
-    // Wait for Turn 1
+    // Wait for Turn 1 (after opening coin flip & 6 Prizes dealt)
+    await page.waitForFunction(() => {
+      const s = (window as any).__pokeForge?.getStateSummary();
+      return s && s.turn >= 1;
+    }, { timeout: 15000 });
+    await page.waitForTimeout(900); // let coin-flip FX finish cleanly for screenshot
     await expect(page.getByTestId('turn-badge')).toContainText('Turn');
     await page.screenshot({ path: 'e2e-out/battle-1280.png' });
 

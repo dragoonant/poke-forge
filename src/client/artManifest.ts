@@ -176,7 +176,9 @@ export const CARD_ART_MANIFEST: Record<string, string> = {
   "DLR-95": "./art/cards/legendary-pyroduct.webp?v=83c8e8c5"
 };
 
-export const STADIUM_ART_MANIFEST: Record<string, string> = {};
+export const STADIUM_ART_MANIFEST: Record<string, string> = {
+  "default": "./art/playmat/stadium-mat.webp?v=c7d40455"
+};
 
 export function getCardArtUrl(cardId: string): string | null {
   return CARD_ART_MANIFEST[cardId] || null;

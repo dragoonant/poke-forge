@@ -1,8 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { getCard } from '../data/index';
+import { DECKS_BY_ID, getCard } from '../data/index';
 import { legalActions, makeTrace, query, view } from '../engine/index';
-import { CardFace } from './CardFace';
+import { getCardArtUrl, STADIUM_ART_MANIFEST } from './artManifest';
+import { BattleFxLayer, type ActiveFxEvent } from './BattleFxLayer';
+import { CardFace, type CardAnimState } from './CardFace';
+import { EnergyIcon, getStadiumAtmosphere } from './EnergyIcon';
 import { PendingModal } from './PendingModal';
+import { getTypePalette } from './typeTheme';
 import type { GameState, LogEvent, PlayerAction, PokemonInPlay, Seat } from '../engine/types';
 import type { UserPrefs } from './storage';
 
@@ -10,7 +14,7 @@ interface BattleArenaProps {
   state: GameState;
   humanSeat: Seat;
   aiBusy: boolean;
-  fxBanner: { text: string; tone: 'info' | 'attack' | 'ko' | 'prize' } | null;
+  activeFx: ActiveFxEvent | null;
   prefs: UserPrefs;
   autoPlay: boolean;
   storageError: string | null;
@@ -35,11 +39,17 @@ interface DragState {
   pointerType: string;
 }
 
+function getDeckFeaturedArt(deckId: string): string | null {
+  const d = DECKS_BY_ID[deckId];
+  if (!d) return null;
+  return getCardArtUrl(d.featuredCardId);
+}
+
 export const BattleArena: React.FC<BattleArenaProps> = ({
   state,
   humanSeat,
   aiBusy,
-  fxBanner,
+  activeFx,
   prefs,
   autoPlay,
   storageError,
@@ -70,13 +80,11 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     window.setTimeout(() => setToast(cur => (cur === msg ? null : cur)), 2400);
   };
 
-  // Clear arming when turn/pending changes
   useEffect(() => {
     setArmedCardUid(null);
     setRetreatArmed(false);
   }, [state.turn, state.activeSeat, state.pending?.kind, state.log.length]);
 
-  // Keyboard shortcut 'L' for log drawer (Rule 30)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -91,10 +99,16 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const inputLocked = aiBusy || fxBanner !== null || autoPlay || state.winner !== null;
+  const inputLocked = aiBusy || activeFx !== null || autoPlay || state.winner !== null;
   const isMyMain = !inputLocked && state.phase === 'main' && state.activeSeat === humanSeat && state.pending === null;
 
-  // Map playable card UIDs directly from `legalActions` (Rule 31: drag and click derive from same set)
+  // Detect if Hearthstone-style End Turn should glow emerald ("Job's Done!" — no non-pass actions left)
+  const hasNonPassAction = useMemo(
+    () => isMyMain && myActions.some(a => a.type !== 'PASS_TURN'),
+    [isMyMain, myActions]
+  );
+
+  // Map playable card UIDs directly from `legalActions` (Rule 31)
   const playableHandUids = useMemo(() => {
     const s = new Set<string>();
     for (const a of myActions) {
@@ -104,7 +118,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     return s;
   }, [myActions]);
 
-  // Determine legal target Pokémon UIDs or open bench slots for armed / dragged card
   const activeHandUid = drag?.active ? drag.cardUid : armedCardUid;
   const targetableMyPokemonUids = useMemo(() => {
     const set = new Set<string>();
@@ -165,7 +178,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       }
       if (drag.active) {
         suppressNextClickRef.current = performance.now();
-        // Check drop target under pointer
         const el = document.elementFromPoint(e.clientX, e.clientY);
         const inHand = Boolean(el?.closest('.pf-player-bar'));
         if (!inHand) {
@@ -202,7 +214,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               return;
             }
           }
-          // Dropped anywhere on board for Trainer / Basic fallback
           const trainerAct = myActions.find(
             a => (a.type === 'PLAY_ITEM' || a.type === 'PLAY_SUPPORTER' || a.type === 'PLAY_STADIUM') && a.cardUid === uid
           );
@@ -241,7 +252,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     const rect = e.currentTarget.getBoundingClientRect();
 
-    // Rule 32: 400ms touch hold inspects in place without acting
     if (e.pointerType === 'touch') {
       holdTimerRef.current = window.setTimeout(() => {
         onHoverZoom(cardId, rect);
@@ -277,7 +287,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       return;
     }
 
-    // Direct play for non-targeted Trainers (Item, Supporter, Stadium) or Excited Dive
     if (isBoardPlayableCard(cardUid)) {
       const act = myActions.find(
         a => (a.type === 'PLAY_ITEM' || a.type === 'PLAY_SUPPORTER' || a.type === 'PLAY_STADIUM') && a.cardUid === cardUid
@@ -294,7 +303,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       setArmedCardUid(null);
       return;
     }
-    // Toggle arming for Basic / Evolution / Energy / Tool
     setRetreatArmed(false);
     setArmedCardUid(prev => (prev === cardUid ? null : cardUid));
   };
@@ -346,338 +354,580 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     showToast('Saved deterministic bug report trace JSON.');
   };
 
-  // Board-level Activated Abilities on player's side
-  const usableBoardAbilities = useMemo(() => {
-    return myActions.filter((a): a is Extract<PlayerAction, { type: 'USE_ABILITY' }> => a.type === 'USE_ABILITY' && !a.fromHandCardUid);
-  }, [myActions]);
+  // Board-level Activated Abilities indexed by Pokémon UID
+  const abilityByPokemonUid = useMemo(() => {
+    const map = new Map<string, Extract<PlayerAction, { type: 'USE_ABILITY' }>[]>();
+    if (!isMyMain) return map;
+    for (const a of myActions) {
+      if (a.type === 'USE_ABILITY' && !a.fromHandCardUid) {
+        const list = map.get(a.pokemonUid) || [];
+        list.push(a);
+        map.set(a.pokemonUid, list);
+      }
+    }
+    return map;
+  }, [myActions, isMyMain]);
+
+  // Kinetic animation state per Pokémon UID
+  const getAnimState = (mon: PokemonInPlay | null, isMe: boolean): CardAnimState => {
+    if (!mon || !activeFx) return null;
+    if (activeFx.kind === 'attack') {
+      if (activeFx.attackerUid === mon.uid) return isMe ? 'lunge-up' : 'lunge-down';
+      if (activeFx.targetUid === mon.uid) return 'hit';
+    }
+    if (activeFx.kind === 'damage' && activeFx.targetUid === mon.uid) return 'hit';
+    if (activeFx.kind === 'evolve' && activeFx.targetUid === mon.uid) return 'evolve';
+    if (activeFx.kind === 'ko' && activeFx.targetUid === mon.uid) return 'ko';
+    return null;
+  };
 
   const myActiveDef = pv.me.active ? getCard(pv.me.active.cardId) : null;
+  const myActivePalette = getTypePalette(myActiveDef?.energyType);
   const retreatReason = query.whyNotRetreat(state, humanSeat);
+  const canUseStadium = isMyMain && myActions.some(a => a.type === 'USE_STADIUM');
 
-  // Hand overlap scales smoothly with hand size so hand stays centred and never overflows
-  const handOverlap = pv.me.hand.length > 9 ? -34 : pv.me.hand.length > 6 ? -22 : -10;
+  const stadiumAtmos = getStadiumAtmosphere(pv.stadium?.card.cardId);
+  const playmatUrl = STADIUM_ART_MANIFEST.default || null;
+
+  const oppArt = getDeckFeaturedArt(pv.opponent.deckId);
+  const myArt = getDeckFeaturedArt(pv.me.deckId);
+  const oppTopDiscard = pv.opponent.discard.length > 0 ? pv.opponent.discard[pv.opponent.discard.length - 1] : null;
+  const myTopDiscard = pv.me.discard.length > 0 ? pv.me.discard[pv.me.discard.length - 1] : null;
+
+  const isMyTurnActive = state.activeSeat === humanSeat;
+  const oppBenchWide = pv.opponent.bench.length > 5;
+  const myBenchWide = pv.me.bench.length > 5;
+
+  // Dynamic overlap so hand never overflows horizontally
+  const handCount = pv.me.hand.length;
+  const handOverlap = handCount > 11 ? -40 : handCount > 8 ? -30 : handCount > 6 ? -20 : -10;
 
   return (
-    <div className="pf-arena" data-testid="battle-arena">
-      {/* 1. TOP OPPONENT BAR (Rule 30: opponent card backs countable, clickable Discard, Prizes) */}
-      <div className="pf-opp-bar">
-        <div className="pf-side-meta">
-          <strong style={{ fontSize: 13, color: '#fed7aa' }}>{pv.opponent.name}</strong>
-          <div className="pf-prize-rack" aria-label={`Opponent Prizes: ${pv.opponent.prizesRemaining}`}>
-            {pv.opponent.prizeSlots.map((has, i) => (
-              <span key={i} className={`pf-prize-pip ${has ? '' : 'taken'}`} />
-            ))}
-            <span style={{ fontSize: 11, fontWeight: 800, color: '#fde68a', marginLeft: 4 }}>
-              {pv.opponent.prizesRemaining}
+    <div
+      className={`pf-arena ${isMyTurnActive ? 'turn-me' : 'turn-opp'}`}
+      data-testid="battle-arena"
+      style={
+        stadiumAtmos
+          ? ({
+              '--stadium-ring': stadiumAtmos.ringColor,
+              '--stadium-glow': stadiumAtmos.glow,
+              '--stadium-accent': stadiumAtmos.accent,
+            } as React.CSSProperties)
+          : undefined
+      }
+    >
+      {/* LAYER 0: Woven Championship Arena Playmat + Dynamic Stadium Lighting */}
+      {playmatUrl ? (
+        <div
+          className="pf-playmat-bg"
+          style={{ backgroundImage: `url(${playmatUrl})` }}
+          aria-hidden="true"
+        />
+      ) : (
+        <div className="pf-court-overlay" aria-hidden="true">
+          <div className="pf-court-horizon" />
+          <div className="pf-court-ring" />
+        </div>
+      )}
+      {stadiumAtmos && (
+        <div
+          className="pf-stadium-atmos"
+          style={{ background: stadiumAtmos.tint }}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* 1. TOP FLOATING OPPONENT & UTILITY HUD */}
+      <header className="pf-top-hud">
+        <div className="pf-trainer-medallion opp">
+          <div className={`pf-medallion-avatar ${!isMyTurnActive ? 'active-turn' : ''}`}>
+            {oppArt ? <img src={oppArt} alt={pv.opponent.name} /> : <span>VS</span>}
+          </div>
+          <div className="pf-medallion-text">
+            <span className="pf-medallion-name">{pv.opponent.name}</span>
+            <span className="pf-medallion-sub">
+              Prizes {pv.opponent.prizesRemaining} · Deck {pv.opponent.deckCount}
             </span>
           </div>
         </div>
 
+        {/* Countable Arched Opponent Hand Fan (Rule 30) */}
         <div className="pf-opp-hand" aria-label={`Opponent hand: ${pv.opponent.handCount} cards`}>
-          {Array.from({ length: Math.min(pv.opponent.handCount, 14) }, (_, i) => (
-            <div key={i} className="pf-card-back-mini" />
-          ))}
-          <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 800, color: '#cbd5e1' }}>
-            {pv.opponent.handCount} in hand
-          </span>
-        </div>
-
-        <div className="pf-side-meta right">
-          <div className="pf-pile-chip">Deck: {pv.opponent.deckCount}</div>
-          <button
-            type="button"
-            className="pf-pile-chip clickable"
-            onClick={() =>
-              setPileModal({
-                title: `${pv.opponent.name}'s Discard Pile (${pv.opponent.discard.length})`,
-                subtitle: 'Cards shown in order played/discarded (open information).',
-                cardIds: pv.opponent.discard.map(c => c.cardId),
-              })
-            }
-          >
-            Discard: {pv.opponent.discard.length}
-          </button>
-        </div>
-      </div>
-
-      {/* 2. OPPONENT BOARD HALF (Bench + Active) */}
-      <div className="pf-board-half">
-        <div className="pf-bench-row">
-          {pv.opponent.bench.map((mon, idx) => (
-            <div key={idx} className="pf-slot">
-              {mon ? (
-                <CardFace
-                  cardId={mon.cardId}
-                  pokemon={mon}
-                  maxHp={query.effectiveMaxHp(state, pv.opponent.seat, mon)}
-                  onHoverEnter={(id, r, m) => onHoverZoom(id, r, m, query.effectiveMaxHp(state, pv.opponent.seat, mon))}
-                  onHoverLeave={onHoverLeave}
-                  onZoom={(id, r, m) => onPinnedZoom(id, r, m, query.effectiveMaxHp(state, pv.opponent.seat, mon))}
-                />
-              ) : (
-                <span className="pf-slot-label">Bench</span>
-              )}
-            </div>
-          ))}
-        </div>
-
-        <div className="pf-active-wrap">
-          <div className="pf-slot active-slot opp-active">
-            {pv.opponent.active ? (
-              <CardFace
-                cardId={pv.opponent.active.cardId}
-                pokemon={pv.opponent.active}
-                maxHp={query.effectiveMaxHp(state, pv.opponent.seat, pv.opponent.active)}
-                onHoverEnter={(id, r, m) =>
-                  onHoverZoom(id, r, m, query.effectiveMaxHp(state, pv.opponent.seat, pv.opponent.active!))
-                }
-                onHoverLeave={onHoverLeave}
-                onZoom={(id, r, m) =>
-                  onPinnedZoom(id, r, m, query.effectiveMaxHp(state, pv.opponent.seat, pv.opponent.active!))
-                }
-              />
-            ) : (
-              <span className="pf-slot-label">Opp Active</span>
-            )}
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8 }}>
-          {pv.stadium ? (
-            <div
-              className="pf-stadium-slot"
-              style={{ cursor: 'pointer' }}
-              onMouseEnter={e => onHoverZoom(pv.stadium!.card.cardId, e.currentTarget.getBoundingClientRect())}
-              onMouseLeave={onHoverLeave}
-              onClick={e => onPinnedZoom(pv.stadium!.card.cardId, e.currentTarget.getBoundingClientRect())}
-            >
-              <span>🏟️ {getCard(pv.stadium.card.cardId).name}</span>
-            </div>
-          ) : (
-            <div className="pf-pile-chip" style={{ opacity: 0.55 }}>No Stadium</div>
-          )}
-        </div>
-      </div>
-
-      {/* 3. CENTER CHAMPIONSHIP SCOREBOARD & ACTION STRIP */}
-      <div className="pf-center-strip">
-        <div className="pf-scoreboard">
-          <span className={`pf-turn-badge ${state.activeSeat !== humanSeat ? 'opp' : ''}`} data-testid="turn-badge">
-            Turn {state.turn} · {state.activeSeat === humanSeat ? 'Your Turn' : `${pv.opponent.name}'s Turn`}
-          </span>
-
-          <div className="pf-status-pills">
-            <span className={`pf-led ${!pv.me.attachedEnergyThisTurn ? 'ready' : 'used'}`}>Energy</span>
-            <span className={`pf-led ${state.turn > 1 && !pv.me.playedSupporterThisTurn ? 'ready' : 'used'}`}>Supporter</span>
-            <span className={`pf-led ${!pv.me.retreatedThisTurn ? 'ready' : 'used'}`}>Retreat</span>
-          </div>
-
-          <div className="pf-prize-rack" aria-label={`Your Prizes: ${pv.me.prizesRemaining}`}>
-            {pv.me.prizeSlots.map((has, i) => (
-              <span key={i} className={`pf-prize-pip ${has ? '' : 'taken'}`} />
-            ))}
-            <span style={{ fontSize: 11, fontWeight: 800, color: '#fde68a', marginLeft: 4 }}>
-              Prizes: {pv.me.prizesRemaining}
-            </span>
-          </div>
-        </div>
-
-        <div className="pf-action-cluster">
-          {/* Active Pokémon Attacks */}
-          {myActiveDef &&
-            (myActiveDef.attacks || []).map((atk, idx) => {
-              const why = query.whyNotAttack(state, humanSeat, idx);
-              const canUse = isMyMain && why === null;
-              return (
-                <button
-                  key={atk.id}
-                  type="button"
-                  className={`pf-btn pf-btn-sm ${canUse ? 'pf-btn-gold' : ''}`}
-                  disabled={!canUse}
-                  onClick={() => {
-                    if (canUse) onAction({ type: 'USE_ATTACK', seat: humanSeat, attackIndex: idx });
-                    else if (why) showToast(why);
-                  }}
-                >
-                  ⚔ {atk.name} {atk.baseDamage > 0 ? `(${atk.baseDamage}${atk.damageModifier || ''})` : ''}
-                </button>
-              );
-            })}
-
-          {/* Activated Stadium button (Grand Tree, Academy at Night) */}
-          {myActions.some(a => a.type === 'USE_STADIUM') && pv.stadium && (
-            <button
-              type="button"
-              className="pf-btn pf-btn-sm pf-btn-primary"
-              disabled={!isMyMain}
-              onClick={() => onAction({ type: 'USE_STADIUM', seat: humanSeat })}
-            >
-              🏟️ Use {getCard(pv.stadium.card.cardId).name}
-            </button>
-          )}
-
-          {/* Activated Abilities quick buttons */}
-          {usableBoardAbilities.map((abAct, idx) => {
-            const loc = query.findPokemon(state, abAct.pokemonUid);
-            const ab = loc ? getCard(loc.pokemon.cardId).abilities?.[abAct.abilityIndex] : null;
-            if (!ab || !loc) return null;
+          {Array.from({ length: Math.min(pv.opponent.handCount, 12) }, (_, i) => {
+            const count = Math.min(pv.opponent.handCount, 12);
+            const mid = (count - 1) / 2;
+            const rot = (i - mid) * -2.2;
+            const lift = Math.abs(i - mid) * 1.4;
             return (
-              <button
-                key={`${abAct.pokemonUid}-${abAct.abilityIndex}-${idx}`}
-                type="button"
-                className="pf-btn pf-btn-sm pf-btn-primary"
-                disabled={!isMyMain}
-                onClick={() => onAction(abAct)}
-              >
-                ✦ {ab.name}
-              </button>
+              <div
+                key={i}
+                className="pf-card-back-mini"
+                style={{ transform: `translateY(${-lift}px) rotate(${rot}deg)` }}
+              />
             );
           })}
+          <span className="pf-opp-hand-count">{pv.opponent.handCount}</span>
+        </div>
 
-          <button
-            type="button"
-            className={`pf-btn pf-btn-sm ${retreatArmed ? 'pf-btn-gold' : ''}`}
-            disabled={!isMyMain || retreatReason !== null}
-            onClick={() => {
-              if (retreatReason) showToast(retreatReason);
-              else {
-                setArmedCardUid(null);
-                setRetreatArmed(r => !r);
-              }
-            }}
-          >
-            {retreatArmed ? 'Select Bench to Retreat' : 'Retreat'}
-          </button>
-
-          <button
-            type="button"
-            className="pf-btn pf-btn-sm"
-            data-testid="pass-turn-btn"
-            disabled={!isMyMain}
-            onClick={() => onAction({ type: 'PASS_TURN', seat: humanSeat })}
-          >
-            End Turn
-          </button>
-
-          <button type="button" className="pf-btn pf-btn-sm" data-testid="log-drawer-btn" onClick={() => setLogOpen(o => !o)}>
+        {/* Sleek Utility Dock */}
+        <div className="pf-util-dock">
+          <button type="button" className="pf-util-btn" data-testid="log-drawer-btn" onClick={() => setLogOpen(o => !o)}>
             Log ({pv.log.length})
           </button>
-
           <button
             type="button"
-            className="pf-btn pf-btn-sm"
+            className="pf-util-btn"
             onClick={() =>
               onUpdatePrefs({
                 speed: prefs.speed === 'full' ? 'quick' : prefs.speed === 'quick' ? 'instant' : 'full',
               })
             }
           >
-            Speed: {prefs.speed}
+            {prefs.speed === 'full' ? '1×' : prefs.speed === 'quick' ? '2×' : '⚡'}
           </button>
-
-          <button type="button" className="pf-btn pf-btn-sm" onClick={handleExportBugReport}>
-            Bug Report
+          <button type="button" className="pf-util-btn hide-xs" onClick={handleExportBugReport}>
+            Bug
           </button>
-          <button type="button" className="pf-btn pf-btn-sm" onClick={onOpenHelp}>Rules</button>
-          <button type="button" className="pf-btn pf-btn-sm" onClick={onExitToMenu}>Menu</button>
+          <button type="button" className="pf-util-btn" onClick={onOpenHelp}>
+            Rules
+          </button>
+          <button type="button" className="pf-util-btn" onClick={onExitToMenu}>
+            Menu
+          </button>
         </div>
-      </div>
+      </header>
 
-      {/* 4. PLAYER BOARD HALF (Bench Left + Active CENTERED facing Opponent Active + Status Right) */}
-      <div className="pf-board-half">
-        <div className="pf-bench-row">
-          {pv.me.bench.map((mon, idx) => {
-            const isTarget = mon !== null && targetableMyPokemonUids.has(mon.uid);
-            const isOpenDrop = mon === null && canDropToBenchSlot;
-            return (
-              <div
-                key={idx}
-                className={`pf-slot ${isTarget ? 'target-legal' : ''} ${isOpenDrop ? 'drop-legal' : ''}`}
-                data-bench-slot={idx}
-                data-pokemon-uid={mon?.uid || ''}
-                onClick={() => (mon ? handleMyPokemonClick(mon) : handleBenchEmptyClick(idx))}
-              >
+      {/* 2. CLASSIC PTCGO / LIVE 3-COLUMN TABLETOP */}
+      <main className="pf-table-main">
+        {/* LEFT RAIL: Opponent 2x3 Prizes | Stadium Pedestal | Player 2x3 Prizes */}
+        <aside className="pf-rail pf-rail-left">
+          <div className="pf-prize-zone opp" aria-label={`Opponent Prizes: ${pv.opponent.prizesRemaining}`}>
+            <div className="pf-prize-zone-head">
+              <span>OPP PRIZES</span>
+              <span className="pf-prize-jewel opp">{pv.opponent.prizesRemaining}</span>
+            </div>
+            <div className="pf-prize-grid-2x3">
+              {pv.opponent.prizeSlots.map((has, i) => (
+                <div key={i} className={`pf-prize-card-slot ${has ? 'has-card opp' : 'taken'}`}>
+                  {has && <span className="pf-prize-card-crest" />}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Dedicated Stadium Pedestal */}
+          <div className={`pf-stadium-pedestal ${pv.stadium ? 'occupied' : ''} ${canUseStadium ? 'can-use' : ''}`}>
+            {pv.stadium ? (
+              <div className="pf-stadium-card-wrap">
+                <CardFace
+                  cardId={pv.stadium.card.cardId}
+                  compact
+                  playable={canUseStadium}
+                  onHoverEnter={(id, r) => onHoverZoom(id, r)}
+                  onHoverLeave={onHoverLeave}
+                  onZoom={(id, r) => onPinnedZoom(id, r)}
+                  onClick={e => {
+                    if (canUseStadium) {
+                      onAction({ type: 'USE_STADIUM', seat: humanSeat });
+                    } else {
+                      onPinnedZoom(pv.stadium!.card.cardId, e.currentTarget.getBoundingClientRect());
+                    }
+                  }}
+                />
+                {canUseStadium && (
+                  <button
+                    type="button"
+                    className="pf-stadium-use-pill"
+                    onClick={() => onAction({ type: 'USE_STADIUM', seat: humanSeat })}
+                  >
+                    ✦ Use Stadium
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="pf-stadium-empty">
+                <span className="pf-stadium-empty-icon">◈</span>
+                <span className="pf-stadium-empty-lbl">Stadium</span>
+              </div>
+            )}
+          </div>
+
+          <div className="pf-prize-zone me" aria-label={`Your Prizes: ${pv.me.prizesRemaining}`}>
+            <div className="pf-prize-grid-2x3">
+              {pv.me.prizeSlots.map((has, i) => (
+                <div key={i} className={`pf-prize-card-slot ${has ? 'has-card me' : 'taken'}`}>
+                  {has && <span className="pf-prize-card-crest" />}
+                </div>
+              ))}
+            </div>
+            <div className="pf-prize-zone-head">
+              <span>YOUR PRIZES</span>
+              <span className="pf-prize-jewel me">{pv.me.prizesRemaining}</span>
+            </div>
+          </div>
+        </aside>
+
+        {/* CENTER COURT: Opponent Bench -> Opponent Active VS Player Active (+ Inline Attack Plaques) -> Player Bench */}
+        <section className="pf-center-court">
+          {/* Opponent Bench */}
+          <div className={`pf-bench-row opp ${oppBenchWide ? 'wide-8' : ''}`}>
+            {pv.opponent.bench.map((mon, idx) => (
+              <div key={idx} className="pf-slot bench-slot opp">
                 {mon ? (
                   <CardFace
                     cardId={mon.cardId}
                     pokemon={mon}
-                    maxHp={query.effectiveMaxHp(state, humanSeat, mon)}
-                    playable={isTarget}
-                    onHoverEnter={(id, r, m) => onHoverZoom(id, r, m, query.effectiveMaxHp(state, humanSeat, mon))}
+                    maxHp={query.effectiveMaxHp(state, pv.opponent.seat, mon)}
+                    animState={getAnimState(mon, false)}
+                    onHoverEnter={(id, r, m) => onHoverZoom(id, r, m, query.effectiveMaxHp(state, pv.opponent.seat, mon))}
                     onHoverLeave={onHoverLeave}
-                    onZoom={(id, r, m) => onPinnedZoom(id, r, m, query.effectiveMaxHp(state, humanSeat, mon))}
+                    onZoom={(id, r, m) => onPinnedZoom(id, r, m, query.effectiveMaxHp(state, pv.opponent.seat, mon))}
                   />
                 ) : (
-                  <span className="pf-slot-label">{isOpenDrop ? 'Drop Basic' : `Bench ${idx + 1}`}</span>
+                  <span className="pf-slot-label">Bench</span>
                 )}
               </div>
-            );
-          })}
-        </div>
+            ))}
+          </div>
 
-        <div className="pf-active-wrap">
-          <div
-            className={`pf-slot active-slot ${
-              pv.me.active && targetableMyPokemonUids.has(pv.me.active.uid) ? 'target-legal' : ''
-            }`}
-            data-pokemon-uid={pv.me.active?.uid || ''}
-            onClick={() => pv.me.active && handleMyPokemonClick(pv.me.active)}
-          >
-            {pv.me.active ? (
-              <CardFace
-                cardId={pv.me.active.cardId}
-                pokemon={pv.me.active}
-                maxHp={query.effectiveMaxHp(state, humanSeat, pv.me.active)}
-                playable={targetableMyPokemonUids.has(pv.me.active.uid)}
-                onHoverEnter={(id, r, m) =>
-                  onHoverZoom(id, r, m, query.effectiveMaxHp(state, humanSeat, pv.me.active!))
-                }
-                onHoverLeave={onHoverLeave}
-                onZoom={(id, r, m) =>
-                  onPinnedZoom(id, r, m, query.effectiveMaxHp(state, humanSeat, pv.me.active!))
-                }
-              />
-            ) : (
-              <span className="pf-slot-label">Your Active</span>
-            )}
+          {/* Head-to-Head Active Clash Stage */}
+          <div className="pf-active-stage">
+            {/* Opponent Active */}
+            <div className="pf-active-row opp">
+              <div className="pf-slot active-slot opp-active">
+                {pv.opponent.active ? (
+                  <CardFace
+                    cardId={pv.opponent.active.cardId}
+                    pokemon={pv.opponent.active}
+                    maxHp={query.effectiveMaxHp(state, pv.opponent.seat, pv.opponent.active)}
+                    animState={getAnimState(pv.opponent.active, false)}
+                    onHoverEnter={(id, r, m) =>
+                      onHoverZoom(id, r, m, query.effectiveMaxHp(state, pv.opponent.seat, pv.opponent.active!))
+                    }
+                    onHoverLeave={onHoverLeave}
+                    onZoom={(id, r, m) =>
+                      onPinnedZoom(id, r, m, query.effectiveMaxHp(state, pv.opponent.seat, pv.opponent.active!))
+                    }
+                  />
+                ) : (
+                  <span className="pf-slot-label">Opp Active</span>
+                )}
+              </div>
+            </div>
+
+            {/* Player Active + Inline PTCGO Attack & Retreat Plaques */}
+            <div className="pf-active-row me">
+              <div className="pf-active-spacer" aria-hidden="true" />
+              <div
+                className={`pf-slot active-slot my-active ${
+                  pv.me.active && targetableMyPokemonUids.has(pv.me.active.uid) ? 'target-legal' : ''
+                }`}
+                data-pokemon-uid={pv.me.active?.uid || ''}
+                onClick={() => pv.me.active && handleMyPokemonClick(pv.me.active)}
+              >
+                {pv.me.active ? (
+                  <CardFace
+                    cardId={pv.me.active.cardId}
+                    pokemon={pv.me.active}
+                    maxHp={query.effectiveMaxHp(state, humanSeat, pv.me.active)}
+                    playable={targetableMyPokemonUids.has(pv.me.active.uid)}
+                    animState={getAnimState(pv.me.active, true)}
+                    abilityBadge={(() => {
+                      const abs = abilityByPokemonUid.get(pv.me.active!.uid);
+                      if (!abs || abs.length === 0) return null;
+                      const first = abs[0];
+                      const abDef = getCard(pv.me.active!.cardId).abilities?.[first.abilityIndex];
+                      return abDef ? { name: abDef.name, onUse: () => onAction(first) } : null;
+                    })()}
+                    onHoverEnter={(id, r, m) =>
+                      onHoverZoom(id, r, m, query.effectiveMaxHp(state, humanSeat, pv.me.active!))
+                    }
+                    onHoverLeave={onHoverLeave}
+                    onZoom={(id, r, m) =>
+                      onPinnedZoom(id, r, m, query.effectiveMaxHp(state, humanSeat, pv.me.active!))
+                    }
+                  />
+                ) : (
+                  <span className="pf-slot-label">Your Active</span>
+                )}
+              </div>
+
+              {/* Inline Pokémon Attack & Retreat Plaques right beside Player Active */}
+              <div
+                className="pf-attack-plaque-panel"
+                style={{ '--atk-accent': myActivePalette.primary, '--atk-glow': myActivePalette.glow } as React.CSSProperties}
+              >
+                {myActiveDef && (myActiveDef.attacks || []).length > 0 && (
+                  <div className="pf-attack-list">
+                    {(myActiveDef.attacks || []).map((atk, idx) => {
+                      const why = query.whyNotAttack(state, humanSeat, idx);
+                      const canUse = isMyMain && why === null;
+                      return (
+                        <button
+                          key={atk.id}
+                          type="button"
+                          className={`pf-attack-plaque ${canUse ? 'ready' : 'locked'}`}
+                          onClick={() => {
+                            if (canUse) onAction({ type: 'USE_ATTACK', seat: humanSeat, attackIndex: idx });
+                            else if (why) showToast(why);
+                            else if (!isMyMain) showToast('Wait for your Main Phase to attack.');
+                          }}
+                        >
+                          <span className="pf-attack-costs">
+                            {atk.cost.length === 0 ? (
+                              <EnergyIcon zero size={15} />
+                            ) : (
+                              atk.cost.slice(0, 4).map((sym, i) => <EnergyIcon key={i} symbol={sym} size={15} />)
+                            )}
+                          </span>
+                          <span className="pf-attack-name">{atk.name}</span>
+                          {atk.baseDamage > 0 && (
+                            <span className="pf-attack-dmg">
+                              {atk.baseDamage}
+                              {atk.damageModifier || ''}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="pf-active-sub-actions">
+                  <button
+                    type="button"
+                    className={`pf-retreat-pill ${retreatArmed ? 'armed' : ''} ${
+                      isMyMain && retreatReason === null ? 'ready' : ''
+                    }`}
+                    onClick={() => {
+                      if (!isMyMain) showToast('Wait for your Main Phase to retreat.');
+                      else if (retreatReason) showToast(retreatReason);
+                      else {
+                        setArmedCardUid(null);
+                        setRetreatArmed(r => !r);
+                      }
+                    }}
+                  >
+                    <span>{retreatArmed ? 'Pick Bench…' : '⇄ Retreat'}</span>
+                    {!retreatArmed && myActiveDef && (
+                      <span className="pf-retreat-cost-dots">
+                        {(myActiveDef.retreatCost ?? 0) === 0
+                          ? 'Free'
+                          : Array.from({ length: Math.min(myActiveDef.retreatCost ?? 0, 4) }, (_, i) => (
+                              <EnergyIcon key={i} type="Colorless" size={11} />
+                            ))}
+                      </span>
+                    )}
+                  </button>
+                </div>
+
+                {armedCardUid && (
+                  <div className="pf-armed-callout">
+                    Target glowing Pokémon or Bench slot
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Player Bench */}
+          <div className={`pf-bench-row me ${myBenchWide ? 'wide-8' : ''}`}>
+            {pv.me.bench.map((mon, idx) => {
+              const isTarget = mon !== null && targetableMyPokemonUids.has(mon.uid);
+              const isOpenDrop = mon === null && canDropToBenchSlot;
+              const abs = mon ? abilityByPokemonUid.get(mon.uid) : undefined;
+              const abBadge =
+                mon && abs && abs.length > 0
+                  ? (() => {
+                      const first = abs[0];
+                      const abDef = getCard(mon.cardId).abilities?.[first.abilityIndex];
+                      return abDef ? { name: abDef.name, onUse: () => onAction(first) } : null;
+                    })()
+                  : null;
+              return (
+                <div
+                  key={idx}
+                  className={`pf-slot bench-slot me ${isTarget ? 'target-legal' : ''} ${isOpenDrop ? 'drop-legal' : ''}`}
+                  data-bench-slot={idx}
+                  data-pokemon-uid={mon?.uid || ''}
+                  onClick={() => (mon ? handleMyPokemonClick(mon) : handleBenchEmptyClick(idx))}
+                >
+                  {mon ? (
+                    <CardFace
+                      cardId={mon.cardId}
+                      pokemon={mon}
+                      maxHp={query.effectiveMaxHp(state, humanSeat, mon)}
+                      playable={isTarget}
+                      animState={getAnimState(mon, true)}
+                      abilityBadge={abBadge}
+                      onHoverEnter={(id, r, m) => onHoverZoom(id, r, m, query.effectiveMaxHp(state, humanSeat, mon))}
+                      onHoverLeave={onHoverLeave}
+                      onZoom={(id, r, m) => onPinnedZoom(id, r, m, query.effectiveMaxHp(state, humanSeat, mon))}
+                    />
+                  ) : (
+                    <span className="pf-slot-label">{isOpenDrop ? '+ Drop' : `Bench ${idx + 1}`}</span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* RIGHT RAIL: Opponent 3D Deck/Discard | Hearthstone End Turn Lever | Player 3D Deck/Discard */}
+        <aside className="pf-rail pf-rail-right">
+          {/* Opponent 3D Deck + Discard */}
+          <div className="pf-pile-pair opp">
+            <div className="pf-pile-3d deck opp" aria-label={`Opponent Deck: ${pv.opponent.deckCount}`}>
+              <div className="pf-pile-card-face deck-back opp">
+                <span className="pf-deck-crest" />
+              </div>
+              <span className="pf-pile-badge">{pv.opponent.deckCount}</span>
+              <span className="pf-pile-lbl">Deck</span>
+            </div>
+
+            <button
+              type="button"
+              className="pf-pile-3d discard clickable"
+              onClick={() =>
+                setPileModal({
+                  title: `${pv.opponent.name}'s Discard Pile (${pv.opponent.discard.length})`,
+                  subtitle: 'Cards shown in order played/discarded (open information).',
+                  cardIds: pv.opponent.discard.map(c => c.cardId),
+                })
+              }
+            >
+              <div className="pf-pile-card-face discard-top">
+                {oppTopDiscard ? (
+                  <img
+                    src={getCardArtUrl(oppTopDiscard.cardId) || ''}
+                    alt={getCard(oppTopDiscard.cardId).name}
+                  />
+                ) : (
+                  <span className="pf-empty-pile-x">∅</span>
+                )}
+              </div>
+              <span className="pf-pile-badge">{pv.opponent.discard.length}</span>
+              <span className="pf-pile-lbl">Discard</span>
+            </button>
+          </div>
+
+          {/* Hearthstone-Style Turn Hub & Physical End Turn Lever */}
+          <div className="pf-turn-hub">
+            <div
+              className={`pf-turn-badge ${!isMyTurnActive ? 'opp' : ''}`}
+              data-testid="turn-badge"
+            >
+              Turn {state.turn} · {isMyTurnActive ? 'Your Turn' : 'Opp Turn'}
+            </div>
+
+            <button
+              type="button"
+              className={`pf-end-turn-orb ${
+                !isMyTurnActive
+                  ? 'opp-turn'
+                  : !hasNonPassAction && isMyMain
+                    ? 'jobs-done'
+                    : isMyMain
+                      ? 'my-turn'
+                      : 'busy'
+              }`}
+              data-testid="pass-turn-btn"
+              disabled={!isMyMain}
+              onClick={() => onAction({ type: 'PASS_TURN', seat: humanSeat })}
+            >
+              <span className="pf-end-turn-bezel">
+                <span className="pf-end-turn-cap">
+                  {!isMyTurnActive ? 'OPP TURN' : aiBusy ? 'WAIT…' : 'END TURN'}
+                </span>
+              </span>
+            </button>
+
+            <div className="pf-resource-jewels">
+              <span className={`pf-jewel ${!pv.me.attachedEnergyThisTurn ? 'ready' : 'used'}`}>
+                ⚡ Energy
+              </span>
+              <span className={`pf-jewel ${state.turn > 1 && !pv.me.playedSupporterThisTurn ? 'ready' : 'used'}`}>
+                ★ Supp
+              </span>
+              <span className={`pf-jewel ${!pv.me.retreatedThisTurn ? 'ready' : 'used'}`}>
+                ⇄ Retr
+              </span>
+            </div>
+          </div>
+
+          {/* Player 3D Deck + Discard (Rule 30 clickable card-grid viewers!) */}
+          <div className="pf-pile-pair me">
+            <button
+              type="button"
+              className="pf-pile-3d deck me clickable"
+              data-testid="my-deck-pile"
+              onClick={() =>
+                setPileModal({
+                  title: `Your Draw Pile (${pv.me.deckCount} cards remaining)`,
+                  subtitle: 'Sorted alphabetically so draw order remains hidden.',
+                  cardIds: pv.me.deckSortedCardIds,
+                })
+              }
+            >
+              <div className="pf-pile-card-face deck-back me">
+                <span className="pf-deck-crest" />
+              </div>
+              <span className="pf-pile-badge">{pv.me.deckCount}</span>
+              <span className="pf-pile-lbl">Deck</span>
+            </button>
+
+            <button
+              type="button"
+              className="pf-pile-3d discard me clickable"
+              data-testid="my-discard-pile"
+              onClick={() =>
+                setPileModal({
+                  title: `Your Discard Pile (${pv.me.discard.length} cards)`,
+                  subtitle: 'Cards shown in the order they were played or discarded.',
+                  cardIds: pv.me.discard.map(c => c.cardId),
+                })
+              }
+            >
+              <div className="pf-pile-card-face discard-top">
+                {myTopDiscard ? (
+                  <img
+                    src={getCardArtUrl(myTopDiscard.cardId) || ''}
+                    alt={getCard(myTopDiscard.cardId).name}
+                  />
+                ) : (
+                  <span className="pf-empty-pile-x">∅</span>
+                )}
+              </div>
+              <span className="pf-pile-badge">{pv.me.discard.length}</span>
+              <span className="pf-pile-lbl">Discard</span>
+            </button>
+          </div>
+        </aside>
+      </main>
+
+      {/* 3. BOTTOM CENTRED FANNED HAND DOCK (Rule 30) */}
+      <footer className="pf-player-bar">
+        <div className="pf-trainer-medallion me">
+          <div className={`pf-medallion-avatar ${isMyTurnActive ? 'active-turn me' : ''}`}>
+            {myArt ? <img src={myArt} alt={pv.me.name} /> : <span>YOU</span>}
+          </div>
+          <div className="pf-medallion-text">
+            <span className="pf-medallion-name">{state.config.deckNames[humanSeat]}</span>
+            <span className="pf-medallion-sub">
+              Hand {pv.me.hand.length} · Prizes {pv.me.prizesRemaining}
+            </span>
           </div>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4, fontSize: 11, color: '#94a3b8' }}>
-          {armedCardUid && (
-            <div style={{ color: '#fde68a', fontWeight: 700 }}>
-              Armed: {getCard(pv.me.hand.find(c => c.uid === armedCardUid)?.cardId || 'TWM-130').name} — click a glowing target
-            </div>
-          )}
-          {storageError && <div style={{ color: '#fda4af', fontWeight: 700 }}>{storageError}</div>}
-        </div>
-      </div>
-
-      {/* 5. BOTTOM PLAYER BAR (Rule 30: Draw Pile Left | CENTRED Hand | Discard Pile Right) */}
-      <div className="pf-player-bar">
-        <div className="pf-pile-stack">
-          <button
-            type="button"
-            className="pf-pile-box"
-            data-testid="my-deck-pile"
-            onClick={() =>
-              setPileModal({
-                title: `Your Draw Pile (${pv.me.deckCount} cards remaining)`,
-                subtitle: 'Sorted alphabetically so draw order remains hidden.',
-                cardIds: pv.me.deckSortedCardIds,
-              })
-            }
-          >
-            <span className="pf-pile-count">{pv.me.deckCount}</span>
-            <span className="pf-pile-name">Deck</span>
-          </button>
-        </div>
-
         <div className="pf-hand-center" data-testid="player-hand">
-          {pv.me.hand.map(card => {
+          {pv.me.hand.map((card, i) => {
             const isPlayable = isMyMain && playableHandUids.has(card.uid);
             const isArmed = armedCardUid === card.uid;
             const isBeingDragged = drag?.active && drag.cardUid === card.uid;
+            const mid = (handCount - 1) / 2;
+            const offset = i - mid;
+            const fanRot = Math.max(-10, Math.min(10, offset * (handCount > 8 ? 1.5 : 2.3)));
+            const fanY = Math.min(14, Math.abs(offset) * (handCount > 8 ? 1.2 : 2));
             return (
               <div
                 key={card.uid}
@@ -685,7 +935,9 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                 style={
                   {
                     '--hand-overlap': `${handOverlap}px`,
-                    opacity: isBeingDragged ? 0.25 : 1,
+                    '--fan-rot': `${fanRot}deg`,
+                    '--fan-y': `${fanY}px`,
+                    opacity: isBeingDragged ? 0.22 : 1,
                   } as React.CSSProperties
                 }
               >
@@ -704,24 +956,10 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           })}
         </div>
 
-        <div className="pf-pile-stack">
-          <button
-            type="button"
-            className="pf-pile-box"
-            data-testid="my-discard-pile"
-            onClick={() =>
-              setPileModal({
-                title: `Your Discard Pile (${pv.me.discard.length} cards)`,
-                subtitle: 'Cards shown in the order they were played or discarded.',
-                cardIds: pv.me.discard.map(c => c.cardId),
-              })
-            }
-          >
-            <span className="pf-pile-count">{pv.me.discard.length}</span>
-            <span className="pf-pile-name">Discard</span>
-          </button>
+        <div className="pf-hand-right-meta">
+          {storageError && <div className="pf-storage-warn">{storageError}</div>}
         </div>
-      </div>
+      </footer>
 
       {/* DRAG GHOST (Rule 31) */}
       {drag?.active && (
@@ -730,12 +968,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         </div>
       )}
 
-      {/* LOG-DRIVEN VISUAL FX LAYER (Rule 34) */}
-      {fxBanner && (
-        <div className="pf-fx-layer">
-          <div className={`pf-fx-banner ${fxBanner.tone}`}>{fxBanner.text}</div>
-        </div>
-      )}
+      {/* KINETIC COMBAT & TABLETOP FX LAYER (Rule 34) */}
+      <BattleFxLayer fx={activeFx} humanSeat={humanSeat} />
 
       {toast && <div className="pf-toast">{toast}</div>}
 
@@ -746,14 +980,22 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             <strong style={{ fontSize: 14, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
               Battle Log ({pv.log.length})
             </strong>
-            <button type="button" className="pf-btn pf-btn-sm" onClick={() => setLogOpen(false)}>Close (L)</button>
+            <button type="button" className="pf-btn pf-btn-sm" onClick={() => setLogOpen(false)}>
+              Close (L)
+            </button>
           </div>
           <div className="pf-drawer-list">
             {[...pv.log].reverse().map((ev: LogEvent) => (
               <div
                 key={ev.seq}
                 className={`pf-log-item ${
-                  ev.kind === 'KO' ? 'ko' : ev.kind === 'ATTACK' || ev.kind === 'DAMAGE' ? 'attack' : ev.kind === 'PRIZE_TAKE' ? 'prize' : ''
+                  ev.kind === 'KO'
+                    ? 'ko'
+                    : ev.kind === 'ATTACK' || ev.kind === 'DAMAGE'
+                      ? 'attack'
+                      : ev.kind === 'PRIZE_TAKE'
+                        ? 'prize'
+                        : ''
                 }`}
               >
                 <span style={{ color: '#64748b', marginRight: 6 }}>T{ev.turn}</span>
@@ -764,7 +1006,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         </div>
       )}
 
-      {/* CLICKABLE PILE VIEWER MODAL (Rules 30, 32, 33 — cards, never text lists) */}
+      {/* CLICKABLE PILE VIEWER MODAL (Rules 30, 32, 33) */}
       {pileModal && (
         <div className="pf-modal-backdrop" onClick={() => setPileModal(null)}>
           <div className="pf-modal" onClick={e => e.stopPropagation()}>
@@ -773,7 +1015,9 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                 <h2>{pileModal.title}</h2>
                 <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>{pileModal.subtitle}</div>
               </div>
-              <button type="button" className="pf-btn pf-btn-sm" onClick={() => setPileModal(null)}>Close</button>
+              <button type="button" className="pf-btn pf-btn-sm" onClick={() => setPileModal(null)}>
+                Close
+              </button>
             </div>
             <div className="pf-modal-body">
               {pileModal.cardIds.length === 0 ? (
@@ -822,7 +1066,9 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               </div>
             </div>
             <div className="pf-modal-foot" style={{ justifyContent: 'center', gap: 12 }}>
-              <button type="button" className="pf-btn" onClick={handleExportBugReport}>Export Match Replay</button>
+              <button type="button" className="pf-btn" onClick={handleExportBugReport}>
+                Export Match Replay
+              </button>
               <button type="button" className="pf-btn pf-btn-primary" onClick={onMatchFinishAction}>
                 {state.config.mode === 'cup' ? 'Return to Cup Bracket' : 'Return to Title'}
               </button>

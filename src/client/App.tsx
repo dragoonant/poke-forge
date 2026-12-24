@@ -4,6 +4,7 @@ import { apply, createMatch, recordCupResult } from '../engine/index';
 import { chooseAction } from '../ai/decider';
 import { audioEngine } from '../audio/audio';
 import { BattleArena } from './BattleArena';
+import type { ActiveFxEvent } from './BattleFxLayer';
 import { CardZoom, type ZoomState } from './CardZoom';
 import { CupScreen } from './CupScreen';
 import { DeckBuilder } from './DeckBuilder';
@@ -46,10 +47,11 @@ export const App: React.FC = () => {
   const [helpOpen, setHelpOpen] = useState(false);
   const [zoom, setZoom] = useState<ZoomState | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
-  const [fxBanner, setFxBanner] = useState<{ text: string; tone: 'info' | 'attack' | 'ko' | 'prize' } | null>(null);
+  const [activeFx, setActiveFx] = useState<ActiveFxEvent | null>(null);
 
-  const fxQueueRef = useRef<{ text: string; tone: 'info' | 'attack' | 'ko' | 'prize' }[]>([]);
+  const fxQueueRef = useRef<ActiveFxEvent[]>([]);
   const fxTimerRef = useRef<number | null>(null);
+  const fxSeqRef = useRef(1);
   const workerRef = useRef<Worker | null>(null);
   const aiReqIdRef = useRef(0);
 
@@ -107,11 +109,17 @@ export const App: React.FC = () => {
     if (fxTimerRef.current !== null) return;
     const next = fxQueueRef.current.shift();
     if (!next) {
-      setFxBanner(null);
+      setActiveFx(null);
       return;
     }
-    setFxBanner(next);
-    const dur = fastMode || prefs.speed === 'instant' ? 10 : prefs.speed === 'quick' ? 280 : 620;
+    setActiveFx(next);
+    const baseDur =
+      next.kind === 'ko' || next.kind === 'coin'
+        ? 780
+        : next.kind === 'attack' || next.kind === 'prize'
+          ? 640
+          : 480;
+    const dur = fastMode || prefs.speed === 'instant' ? 10 : prefs.speed === 'quick' ? Math.round(baseDur * 0.45) : baseDur;
     fxTimerRef.current = window.setTimeout(() => {
       fxTimerRef.current = null;
       pumpFx();
@@ -123,14 +131,92 @@ export const App: React.FC = () => {
       for (const ev of events) {
         audioEngine.playForEvent(ev);
         if (fastMode || prefs.speed === 'instant') continue;
+        const d = ev.data || {};
         if (ev.kind === 'ATTACK') {
-          fxQueueRef.current.push({ text: ev.message, tone: 'attack' });
+          fxQueueRef.current.push({
+            id: fxSeqRef.current++,
+            kind: 'attack',
+            text: ev.message,
+            energyType: d.energyType as ActiveFxEvent['energyType'],
+            attackerUid: typeof d.attackerUid === 'string' ? d.attackerUid : undefined,
+            targetUid: typeof d.defenderUid === 'string' ? d.defenderUid : undefined,
+            seat: ev.seat,
+          });
+        } else if (ev.kind === 'DAMAGE' || ev.kind === 'COUNTERS') {
+          // Merge damage amount into a queued ATTACK if immediately following, else push kinetic hit!
+          const prev = fxQueueRef.current[fxQueueRef.current.length - 1];
+          const amt = typeof d.amount === 'number' ? d.amount : undefined;
+          const tUid = typeof d.targetUid === 'string' ? d.targetUid : undefined;
+          if (prev && prev.kind === 'attack' && !prev.amount && amt) {
+            prev.amount = amt;
+            if (tUid) prev.targetUid = tUid;
+          } else if (amt && amt > 0) {
+            fxQueueRef.current.push({
+              id: fxSeqRef.current++,
+              kind: 'damage',
+              text: ev.message,
+              targetUid: tUid,
+              seat: ev.seat,
+              amount: amt,
+            });
+          }
+        } else if (ev.kind === 'HEAL') {
+          const amt = typeof d.amount === 'number' ? d.amount : undefined;
+          if (amt && amt > 0) {
+            fxQueueRef.current.push({
+              id: fxSeqRef.current++,
+              kind: 'heal',
+              text: ev.message,
+              targetUid: typeof d.targetUid === 'string' ? d.targetUid : undefined,
+              seat: ev.seat,
+              amount: amt,
+            });
+          }
         } else if (ev.kind === 'KO') {
-          fxQueueRef.current.push({ text: ev.message, tone: 'ko' });
+          fxQueueRef.current.push({
+            id: fxSeqRef.current++,
+            kind: 'ko',
+            text: ev.message,
+            targetUid: typeof d.koUid === 'string' ? d.koUid : undefined,
+            seat: ev.seat,
+          });
         } else if (ev.kind === 'PRIZE_TAKE') {
-          fxQueueRef.current.push({ text: ev.message, tone: 'prize' });
-        } else if (ev.kind === 'EVOLVE' || ev.kind === 'PLAY_TRAINER' || ev.kind === 'STADIUM_SET') {
-          fxQueueRef.current.push({ text: ev.message, tone: 'info' });
+          fxQueueRef.current.push({
+            id: fxSeqRef.current++,
+            kind: 'prize',
+            text: ev.message,
+            seat: ev.seat,
+          });
+        } else if (ev.kind === 'COIN_TOSS' || ev.kind === 'COIN_FLIP') {
+          fxQueueRef.current.push({
+            id: fxSeqRef.current++,
+            kind: 'coin',
+            text: ev.message,
+            seat: ev.seat,
+            coinHeads: typeof d.heads === 'boolean' ? d.heads : true,
+          });
+        } else if (ev.kind === 'EVOLVE') {
+          fxQueueRef.current.push({
+            id: fxSeqRef.current++,
+            kind: 'evolve',
+            text: ev.message,
+            targetUid: typeof d.pokemonUid === 'string' ? d.pokemonUid : undefined,
+            seat: ev.seat,
+          });
+        } else if (ev.kind === 'STADIUM_SET') {
+          fxQueueRef.current.push({
+            id: fxSeqRef.current++,
+            kind: 'stadium',
+            text: ev.message,
+            seat: ev.seat,
+          });
+        } else if (ev.kind === 'PLAY_TRAINER') {
+          fxQueueRef.current.push({
+            id: fxSeqRef.current++,
+            kind: 'trainer',
+            text: ev.message,
+            seat: ev.seat,
+          });
         }
       }
       if (fxQueueRef.current.length > 0) pumpFx();
@@ -186,7 +272,7 @@ export const App: React.FC = () => {
   // AI turn / pending driver (waits for FX to finish! Rule 34 & gotchas.md)
   useEffect(() => {
     if (screen !== 'battle' || !matchState || matchState.winner !== null) return;
-    if (fxBanner !== null) return;
+    if (activeFx !== null) return;
 
     const actingSeat: Seat = matchState.pending ? matchState.pending.seat : matchState.activeSeat;
     const isAiTurn = autoMode || actingSeat === 1;
@@ -219,7 +305,7 @@ export const App: React.FC = () => {
       clearTimeout(timer);
       setAiBusy(false);
     };
-  }, [screen, matchState, fxBanner, autoMode, fastMode, prefs.speed, dispatchAction]);
+  }, [screen, matchState, activeFx, autoMode, fastMode, prefs.speed, dispatchAction]);
 
   const startNewMatch = useCallback(
     (player: SelectedDeckInfo, opponent: SelectedDeckInfo, difficulty: Difficulty, mode: 'quick' | 'cup' = 'quick', cupRound?: number) => {
@@ -497,7 +583,7 @@ export const App: React.FC = () => {
           state={matchState}
           humanSeat={0}
           aiBusy={aiBusy}
-          fxBanner={fxBanner}
+          activeFx={activeFx}
           prefs={prefs}
           autoPlay={autoMode}
           storageError={storageError}

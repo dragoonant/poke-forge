@@ -1,7 +1,8 @@
 import React from 'react';
 import { getCard } from '../data/index';
 import { getCardArtUrl } from './artManifest';
-import { getTypePalette, SYMBOL_TO_TYPE } from './typeTheme';
+import { EnergyIcon } from './EnergyIcon';
+import { getTypePalette } from './typeTheme';
 import type { PokemonInPlay } from '../engine/types';
 
 export interface ZoomState {
@@ -25,14 +26,14 @@ export const CardZoom: React.FC<CardZoomProps> = ({ zoom, onClose }) => {
   if (!zoom) return null;
   const def = getCard(zoom.cardId);
   const artUrl = getCardArtUrl(zoom.cardId);
-  const palette = getTypePalette(
-    def.supertype === 'Pokemon' ? def.energyType : def.supertype === 'Energy' ? def.provides : 'Colorless'
-  );
+  const resolvedType =
+    def.supertype === 'Pokemon' ? def.energyType : def.supertype === 'Energy' ? def.provides : 'Colorless';
+  const palette = getTypePalette(resolvedType);
 
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
-  const W = 280;
-  const estH = 385;
+  const W = 290;
+  const estH = 398;
 
   // Position anchored directly to card center, growing upward if near bottom (hand cards!)
   let left = zoom.rect.left + zoom.rect.width / 2 - W / 2;
@@ -44,7 +45,14 @@ export const CardZoom: React.FC<CardZoomProps> = ({ zoom, onClose }) => {
   return (
     <div
       className={`pf-zoom-layer${zoom.pinned ? ' interactive' : ''}`}
-      style={{ left, top }}
+      style={
+        {
+          left,
+          top,
+          borderColor: palette.primary,
+          boxShadow: `0 22px 60px rgba(0,0,0,0.82), 0 0 32px ${palette.glow}`,
+        } as React.CSSProperties
+      }
       data-testid="card-zoom"
       onClick={zoom.pinned ? onClose : undefined}
     >
@@ -64,13 +72,9 @@ export const CardZoom: React.FC<CardZoomProps> = ({ zoom, onClose }) => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: 13,
-              fontWeight: 800,
-              letterSpacing: '0.1em',
-              color: palette.accent,
             }}
           >
-            {(def.energyType || def.trainerSubtype || def.provides || 'CARD').toUpperCase()}
+            <EnergyIcon type={resolvedType} size={48} />
           </div>
         )}
         {zoom.pinned && onClose && (
@@ -90,19 +94,24 @@ export const CardZoom: React.FC<CardZoomProps> = ({ zoom, onClose }) => {
 
       <div className="pf-zoom-body">
         <div className="pf-zoom-header">
-          <div>
-            <div className="pf-zoom-title">{def.name}</div>
-            <div className="pf-zoom-sub">
-              {def.supertype === 'Pokemon'
-                ? `${def.stage}${def.evolvesFrom ? ` · Evolves from ${def.evolvesFrom}` : ''} · ${def.energyType}`
-                : def.supertype === 'Trainer'
-                  ? `Trainer · ${def.trainerSubtype}`
-                  : `${def.energySubtype} Energy`}
-              {def.ruleBox === 'mega-ex' ? ' · Gives 3 Prizes' : def.ruleBox === 'ex' ? ' · Gives 2 Prizes' : ''}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+            {(def.supertype === 'Pokemon' || def.supertype === 'Energy') && (
+              <EnergyIcon type={resolvedType} specialId={def.specialEnergyId} size={20} />
+            )}
+            <div>
+              <div className="pf-zoom-title">{def.name}</div>
+              <div className="pf-zoom-sub">
+                {def.supertype === 'Pokemon'
+                  ? `${def.stage}${def.evolvesFrom ? ` · from ${def.evolvesFrom}` : ''} · ${def.energyType}`
+                  : def.supertype === 'Trainer'
+                    ? `Trainer · ${def.trainerSubtype}`
+                    : `${def.energySubtype} Energy`}
+                {def.ruleBox === 'mega-ex' ? ' · 3 Prizes' : def.ruleBox === 'ex' ? ' · 2 Prizes' : ''}
+              </div>
             </div>
           </div>
           {def.supertype === 'Pokemon' && (
-            <div style={{ fontWeight: 900, color: '#fde047', fontSize: 15 }}>
+            <div style={{ fontWeight: 900, color: '#fde047', fontSize: 15, whiteSpace: 'nowrap' }}>
               {zoom.pokemon
                 ? `${Math.max(0, (zoom.maxHp ?? def.hp ?? 0) - zoom.pokemon.damage)}/${zoom.maxHp ?? def.hp} HP`
                 : `${def.hp} HP`}
@@ -122,7 +131,7 @@ export const CardZoom: React.FC<CardZoomProps> = ({ zoom, onClose }) => {
           <div className="pf-zoom-section">
             {def.abilities.map(ab => (
               <div key={ab.id} style={{ marginBottom: 4 }}>
-                <span style={{ color: '#fb7185', fontWeight: 800 }}>Ability — {ab.name}: </span>
+                <span style={{ color: '#fb7185', fontWeight: 800 }}>✦ Ability — {ab.name}: </span>
                 <span>{ab.summary}</span>
               </div>
             ))}
@@ -136,17 +145,13 @@ export const CardZoom: React.FC<CardZoomProps> = ({ zoom, onClose }) => {
                 <div className="pf-zoom-atk-row">
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                     {atk.cost.length === 0 ? (
-                      <span className="pf-orb" style={{ background: '#cbd5e1' }}>0</span>
+                      <EnergyIcon zero size={16} />
                     ) : (
-                      atk.cost.map((sym, i) => (
-                        <span key={i} className="pf-orb" style={{ background: getTypePalette(SYMBOL_TO_TYPE[sym]).primary }}>
-                          {sym}
-                        </span>
-                      ))
+                      atk.cost.map((sym, i) => <EnergyIcon key={i} symbol={sym} size={16} />)
                     )}
                     <span>{atk.name}</span>
                   </span>
-                  <span style={{ color: '#38bdf8' }}>
+                  <span style={{ color: '#38bdf8', fontWeight: 900 }}>
                     {atk.baseDamage > 0 ? `${atk.baseDamage}${atk.damageModifier || ''}` : ''}
                   </span>
                 </div>
@@ -159,10 +164,39 @@ export const CardZoom: React.FC<CardZoomProps> = ({ zoom, onClose }) => {
         {def.summary && <div className="pf-zoom-section">{def.summary}</div>}
 
         {def.supertype === 'Pokemon' && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#94a3b8' }}>
-            <span>Weak: {def.weakness ? `${def.weakness} ×2` : 'None'}</span>
-            <span>Res: {def.resistance ? `${def.resistance} -30` : 'None'}</span>
-            <span>Retreat: {def.retreatCost ?? 0}</span>
+          <div className="pf-zoom-meta-row">
+            <span className="pf-zoom-meta-item">
+              <span>Weak:</span>
+              {def.weakness ? (
+                <>
+                  <EnergyIcon type={def.weakness} size={13} />
+                  <span>×2</span>
+                </>
+              ) : (
+                <span>—</span>
+              )}
+            </span>
+            <span className="pf-zoom-meta-item">
+              <span>Res:</span>
+              {def.resistance ? (
+                <>
+                  <EnergyIcon type={def.resistance} size={13} />
+                  <span>-30</span>
+                </>
+              ) : (
+                <span>—</span>
+              )}
+            </span>
+            <span className="pf-zoom-meta-item">
+              <span>Retreat:</span>
+              {def.retreatCost ? (
+                Array.from({ length: Math.min(def.retreatCost, 4) }, (_, i) => (
+                  <EnergyIcon key={i} type="Colorless" size={12} />
+                ))
+              ) : (
+                <span>Free</span>
+              )}
+            </span>
           </div>
         )}
       </div>
