@@ -315,7 +315,7 @@ export function canEvolveTarget(
   if (isPlayerFirstTurn && viaRareCandy) {
     return { ok: false, reason: 'Cannot use Rare Candy on your first turn.' };
   }
-  if (!forestActive) {
+  if (!forestActive || viaRareCandy) {
     if (target.playedTurn === state.turn) {
       return { ok: false, reason: `${targetDef.name} was put into play this turn.` };
     }
@@ -423,6 +423,9 @@ export function canPlayTrainerNow(state: GameState, seat: Seat, card: CardInstan
     case 'special-red-card':
       if (opp.prizes.filter(Boolean).length > 3) {
         return { ok: false, reason: 'Opponent must have 3 or fewer Prize cards remaining.' };
+      }
+      if (opp.hand.length === 0) {
+        return { ok: false, reason: 'Opponent has no cards in hand.' };
       }
       break;
     case 'rosas-encouragement': {
@@ -636,8 +639,11 @@ export function whyNotAttack(
     return `Needs ${atk.cost.join(' ')} Energy.`;
   }
   if (atk.id === 'night-joker') {
-    const hasBenchN = getBenchedPokemon(state, seat).some(m => getCard(m.cardId).tags.includes('ns'));
-    if (!hasBenchN) return "Need a Benched N's Pokémon to copy an attack from.";
+    const hasCopyableBenchN = getBenchedPokemon(state, seat).some(m => {
+      const d = getCard(m.cardId);
+      return d.tags.includes('ns') && (d.attacks || []).some(a => a.id !== 'night-joker');
+    });
+    if (!hasCopyableBenchN) return "Need a Benched N's Pokémon with a copyable attack.";
   }
   return null;
 }

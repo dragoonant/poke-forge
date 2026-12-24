@@ -854,14 +854,14 @@ button:disabled {
 
 .pf-zoom-lens {
   position: absolute;
-  top: 4px;
-  right: 4px;
+  bottom: 24px;
+  right: 3px;
   z-index: 6;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   border-radius: 999px;
-  border: 1px solid rgba(186, 230, 253, 0.55);
-  background: rgba(6, 13, 25, 0.82);
+  border: 1px solid rgba(186, 230, 253, 0.65);
+  background: rgba(6, 13, 25, 0.88);
   color: #e0f2fe;
   font-size: 11px;
   display: inline-flex;
@@ -1178,36 +1178,59 @@ button:disabled {
   .pf-opp-bar {
     grid-template-columns: 1fr auto;
     padding: 4px 8px;
+    gap: 4px;
   }
   .pf-opp-hand { display: none; }
   .pf-board-half {
     grid-template-columns: 1fr;
+    justify-items: center;
     gap: 4px;
     padding: 2px 6px;
   }
+  .pf-bench-row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    width: 100%;
+    max-width: 374px;
+    gap: 4px;
+  }
   .pf-slot {
-    width: 62px;
-    height: 86px;
+    width: 100%;
+    height: 76px;
   }
   .pf-slot.active-slot {
     width: 82px;
-    height: 112px;
+    height: 108px;
   }
   .pf-center-strip {
-    padding: 4px 8px;
-    gap: 6px;
+    padding: 4px 6px;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .pf-center-strip .pf-btn-sm {
+    padding: 4px 7px;
+    font-size: 10px;
   }
   .pf-player-bar {
     padding: 4px 6px;
-    gap: 6px;
+    gap: 4px;
   }
   .pf-pile-box {
-    width: 50px;
-    height: 70px;
+    width: 44px;
+    height: 66px;
+  }
+  .pf-pile-count { font-size: 15px; }
+  .pf-pile-name { font-size: 8px; }
+  .pf-hand-center {
+    min-height: 92px;
+    padding: 2px 4px 0;
+    max-width: calc(100dvw - 112px);
+    overflow: hidden;
   }
   .pf-hand-card-wrap {
-    width: 68px;
-    height: 94px;
+    width: 60px;
+    height: 84px;
+    margin-left: -18px;
   }
 }
 

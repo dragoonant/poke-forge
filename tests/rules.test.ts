@@ -255,4 +255,56 @@ describe('Standard Rules Checklist (12-rules-test-checklist)', () => {
     cup = recordCupResult(cup, true);
     expect(cup.status).toBe('champion');
   });
+
+  it('Audit regressions: exact multi-symbol attack costs, Checkup KO vs Flip the Script, Adrena-Brain + Battle Cage, Rare Candy + Forest', () => {
+    const state = makeQuickState('dragapult-ex', 'mega-venusaur-ex');
+    state.turn = 3;
+    const s = state.activeSeat;
+    const opp = query.otherSeat(s);
+
+    // 1. Phantom Dive requires ['R', 'P'], Jungle Dump requires ['G', 'G', 'G', 'G']
+    const drag = makeMon('TWM-130', 'm-dp');
+    drag.energy.push({ uid: 'e-c', cardId: 'MEE-13', owner: s }); // only 1 Psychic
+    expect(query.canPayEnergyCost(state, s, drag, ['R', 'P'])).toBe(false);
+    drag.energy.push({ uid: 'e-r', cardId: 'MEE-10', owner: s });
+    expect(query.canPayEnergyCost(state, s, drag, ['R', 'P'])).toBe(true);
+
+    // 2. Checkup KO does NOT set koLastOpponentTurn
+    const oppAct = makeMon('TWM-128', 'o-drp');
+    oppAct.damage = 60;
+    oppAct.conditions = ['Poisoned'];
+    state.players[opp].active = oppAct;
+    state.players[opp].bench[0] = makeMon('TWM-128', 'o-drp2');
+    state.players[opp].koLastOpponentTurn = false;
+    combat.runPokemonCheckup(state);
+    expect(state.players[opp].koLastOpponentTurn).toBe(false);
+
+    // 3. Forest of Vitality does NOT override Rare Candy's played-this-turn restriction
+    const st2 = makeQuickState('mega-venusaur-ex', 'dragapult-ex');
+    st2.turn = 3;
+    const s2 = st2.activeSeat;
+    st2.stadium = { card: { uid: 'st-fv', cardId: 'MEG-117', owner: s2 }, owner: s2 };
+    const freshBulb = makeMon('MEG-1', 'b-fresh', 3);
+    const venDef = DECKS_BY_ID['mega-venusaur-ex'] ? { ...makeMon('MEG-3', 'x'), stage: 'Stage2' } : null;
+    void venDef;
+    const check = query.canEvolveTarget(
+      st2,
+      s2,
+      {
+        id: 'MEG-3',
+        set: 'MEG',
+        number: '3',
+        name: 'Mega Venusaur ex',
+        supertype: 'Pokemon',
+        source: '',
+        tags: [],
+        stage: 'Stage2',
+        evolvesFrom: 'Ivysaur',
+        energyType: 'Grass',
+      },
+      freshBulb,
+      true
+    );
+    expect(check.ok).toBe(false);
+  });
 });

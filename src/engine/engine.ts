@@ -26,11 +26,13 @@ import {
 import {
   canEvolveTarget,
   canPlayTrainerNow,
+  countTotalEnergyUnits,
   effectiveRetreatCost,
   findPokemon,
   firstOpenBenchSlot,
   getAllPokemon,
   getBenchedPokemon,
+  hasActiveAbilityOnBoard,
   hasOpenBenchSlot,
   otherSeat,
   whyNotAttack,
@@ -694,7 +696,9 @@ export function apply(prevState: GameState, action: PlayerAction): ApplyResult {
           remaining: p.prizes.filter(Boolean).length,
         });
         state.pending = null;
-        if (checkWinConditions(state)) break;
+        // Defer win check until all simultaneous prize-taking items in koQueue finish (Sudden Death rule!)
+        const morePrizesPending = state.koQueue.some(q => q.prizeSeat !== undefined && (q.prizesToTake || 0) > 0);
+        if (!morePrizesPending && checkWinConditions(state)) break;
         advanceKoQueue(state);
         break;
       }
@@ -910,27 +914,42 @@ export function apply(prevState: GameState, action: PlayerAction): ApplyResult {
       const benchLoc = findPokemon(state, action.benchUid);
       if (!benchLoc || benchLoc.seat !== s || benchLoc.isActive) return fail('Invalid Bench Pokémon.');
       const cost = effectiveRetreatCost(state, s, act);
+      const totalUnits = countTotalEnergyUnits(state, s, act);
       if (cost === 0) {
         p.retreatedThisTurn = true;
         switchActivePokemon(state, s, action.benchUid, 'RETREAT');
-      } else if (act.energy.length <= cost) {
-        // Discard all attached Energy (covers Wild Growth / Neo Upper where 1 card covers 2)
+      } else if (totalUnits <= cost) {
         p.discard.push(...act.energy);
         act.energy = [];
         p.retreatedThisTurn = true;
         switchActivePokemon(state, s, action.benchUid, 'RETREAT');
       } else {
+        // Determine exact minimum cards needed when multi-unit Energy (Wild Growth / Neo Upper) is attached
+        const perCardUnits = act.energy.map(e => {
+          const ed = getCard(e.cardId);
+          if (ed.specialEnergyId === 'neo-upper-energy' && getCard(act.cardId).stage === 'Stage2') return 2;
+          if (ed.energySubtype === 'Basic' && ed.provides === 'Grass' && hasActiveAbilityOnBoard(state, s, 'wild-growth')) return 2;
+          return 1;
+        });
+        const sortedDesc = [...perCardUnits].sort((a, b) => b - a);
+        let acc = 0;
+        let minCards = 0;
+        for (const u of sortedDesc) {
+          acc += u;
+          minCards++;
+          if (acc >= cost) break;
+        }
         state.pending = {
           kind: 'PICK_ENERGY',
           seat: s,
           sourceCardId: act.cardId,
           purpose: 'retreat-cost',
-          prompt: `Retreat ${getCard(act.cardId).name}: Choose ${cost} Energy card${cost === 1 ? '' : 's'} to discard.`,
+          prompt: `Retreat ${getCard(act.cardId).name}: Choose ${minCards === cost ? `${cost} Energy` : `${minCards}–${cost} Energy cards providing ${cost} Energy`} to discard.`,
           pokemonUid: act.uid,
           pokemonSeat: s,
           validEnergyUids: act.energy.map(e => e.uid),
-          min: cost,
-          max: cost,
+          min: minCards,
+          max: Math.min(cost, act.energy.length),
           continuation: { id: 'retreat-discard', data: { benchUid: action.benchUid } },
         };
       }

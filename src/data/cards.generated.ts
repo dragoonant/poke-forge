@@ -35,7 +35,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "bite",
         "name": "Bite",
         "cost": [
-          "C"
+          "R",
+          "P"
         ],
         "baseDamage": 40,
         "damageModifier": "",
@@ -74,7 +75,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "dragon-headbutt",
         "name": "Dragon Headbutt",
         "cost": [
-          "C"
+          "R",
+          "P"
         ],
         "baseDamage": 70,
         "damageModifier": "",
@@ -125,7 +127,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "phantom-dive",
         "name": "Phantom Dive",
         "cost": [
-          "C"
+          "R",
+          "P"
         ],
         "baseDamage": 200,
         "damageModifier": "",
@@ -192,6 +195,7 @@ export const CARDS_LIST: CardDef[] = [
         "id": "mind-bend",
         "name": "Mind Bend",
         "cost": [
+          "P",
           "C"
         ],
         "baseDamage": 60,
@@ -233,6 +237,7 @@ export const CARDS_LIST: CardDef[] = [
         "id": "dig",
         "name": "Dig",
         "cost": [
+          "C",
           "C"
         ],
         "baseDamage": 30,
@@ -272,6 +277,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "land-crush",
         "name": "Land Crush",
         "cost": [
+          "C",
+          "C",
           "C"
         ],
         "baseDamage": 90,
@@ -314,6 +321,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "destructive-drill",
         "name": "Destructive Drill",
         "cost": [
+          "C",
+          "C",
           "C"
         ],
         "baseDamage": 150,
@@ -354,6 +363,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "tuck-tail",
         "name": "Tuck Tail",
         "cost": [
+          "C",
+          "C",
           "C"
         ],
         "baseDamage": 60,
@@ -393,6 +404,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "cruel-arrow",
         "name": "Cruel Arrow",
         "cost": [
+          "C",
+          "C",
           "C"
         ],
         "baseDamage": 0,
@@ -662,7 +675,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "night-joker",
         "name": "Night Joker",
         "cost": [
-          "C"
+          "D",
+          "D"
         ],
         "baseDamage": 0,
         "damageModifier": "",
@@ -701,7 +715,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "irritated-outburst",
         "name": "Irritated Outburst",
         "cost": [
-          "C"
+          "D",
+          "D"
         ],
         "baseDamage": 60,
         "damageModifier": "×",
@@ -734,6 +749,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "shred",
         "name": "Shred",
         "cost": [
+          "C",
+          "C",
           "C"
         ],
         "baseDamage": 70,
@@ -745,6 +762,9 @@ export const CARDS_LIST: CardDef[] = [
         "id": "rampaging-thunder",
         "name": "Rampaging Thunder",
         "cost": [
+          "R",
+          "L",
+          "L",
           "C"
         ],
         "baseDamage": 250,
@@ -1002,7 +1022,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "draconic-buster",
         "name": "Draconic Buster",
         "cost": [
-          "C"
+          "F",
+          "F"
         ],
         "baseDamage": 260,
         "damageModifier": "",
@@ -1076,6 +1097,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "leaf-step",
         "name": "Leaf Step",
         "cost": [
+          "G",
+          "C",
           "C"
         ],
         "baseDamage": 80,
@@ -1114,6 +1137,7 @@ export const CARDS_LIST: CardDef[] = [
         "id": "ram",
         "name": "Ram",
         "cost": [
+          "C",
           "C"
         ],
         "baseDamage": 20,
@@ -1416,6 +1440,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "steam-artillery",
         "name": "Steam Artillery",
         "cost": [
+          "R",
+          "R",
           "C"
         ],
         "baseDamage": 160,
@@ -1454,6 +1480,7 @@ export const CARDS_LIST: CardDef[] = [
         "id": "flare",
         "name": "Flare",
         "cost": [
+          "R",
           "C"
         ],
         "baseDamage": 30,
@@ -1492,6 +1519,7 @@ export const CARDS_LIST: CardDef[] = [
         "id": "smash-kick",
         "name": "Smash Kick",
         "cost": [
+          "C",
           "C"
         ],
         "baseDamage": 30,
@@ -1645,7 +1673,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "mega-brave",
         "name": "Mega Brave",
         "cost": [
-          "C"
+          "F",
+          "F"
         ],
         "baseDamage": 270,
         "damageModifier": "",
@@ -1686,7 +1715,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "confront",
         "name": "Confront",
         "cost": [
-          "C"
+          "F",
+          "F"
         ],
         "baseDamage": 30,
         "damageModifier": "",
@@ -1725,7 +1755,9 @@ export const CARDS_LIST: CardDef[] = [
         "id": "wild-press",
         "name": "Wild Press",
         "cost": [
-          "C"
+          "F",
+          "F",
+          "F"
         ],
         "baseDamage": 210,
         "damageModifier": "",
@@ -1797,7 +1829,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "power-gem",
         "name": "Power Gem",
         "cost": [
-          "C"
+          "F",
+          "F"
         ],
         "baseDamage": 50,
         "damageModifier": "",
@@ -1835,6 +1868,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "magnetic-blast",
         "name": "Magnetic Blast",
         "cost": [
+          "M",
+          "C",
           "C"
         ],
         "baseDamage": 100,
@@ -1907,7 +1942,9 @@ export const CARDS_LIST: CardDef[] = [
         "id": "myriad-leaf-shower",
         "name": "Myriad Leaf Shower",
         "cost": [
-          "C"
+          "G",
+          "G",
+          "G"
         ],
         "baseDamage": 30,
         "damageModifier": "+",
@@ -1970,7 +2007,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "razor-leaf",
         "name": "Razor Leaf",
         "cost": [
-          "C"
+          "G",
+          "G"
         ],
         "baseDamage": 60,
         "damageModifier": "",
@@ -2010,7 +2048,10 @@ export const CARDS_LIST: CardDef[] = [
         "id": "jungle-dump",
         "name": "Jungle Dump",
         "cost": [
-          "C"
+          "G",
+          "G",
+          "G",
+          "G"
         ],
         "baseDamage": 240,
         "damageModifier": "",
@@ -2082,6 +2123,9 @@ export const CARDS_LIST: CardDef[] = [
         "id": "wood-hammer",
         "name": "Wood Hammer",
         "cost": [
+          "G",
+          "G",
+          "C",
           "C"
         ],
         "baseDamage": 220,
@@ -2113,6 +2157,9 @@ export const CARDS_LIST: CardDef[] = [
         "id": "jewel-breaker",
         "name": "Jewel Breaker",
         "cost": [
+          "C",
+          "C",
+          "C",
           "C"
         ],
         "baseDamage": 100,
@@ -2301,6 +2348,7 @@ export const CARDS_LIST: CardDef[] = [
         "id": "syrup-storm",
         "name": "Syrup Storm",
         "cost": [
+          "C",
           "C"
         ],
         "baseDamage": 30,
@@ -2342,7 +2390,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "seed-bomb",
         "name": "Seed Bomb",
         "cost": [
-          "C"
+          "G",
+          "G"
         ],
         "baseDamage": 30,
         "damageModifier": "",
@@ -2374,6 +2423,7 @@ export const CARDS_LIST: CardDef[] = [
         "id": "push-down",
         "name": "Push Down",
         "cost": [
+          "G",
           "C"
         ],
         "baseDamage": 50,
@@ -2413,6 +2463,9 @@ export const CARDS_LIST: CardDef[] = [
         "id": "solar-beam",
         "name": "Solar Beam",
         "cost": [
+          "G",
+          "G",
+          "C",
           "C"
         ],
         "baseDamage": 140,
@@ -2499,7 +2552,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "hungry-jaws",
         "name": "Hungry Jaws",
         "cost": [
-          "C"
+          "D",
+          "D"
         ],
         "baseDamage": 120,
         "damageModifier": "+",
@@ -2540,6 +2594,7 @@ export const CARDS_LIST: CardDef[] = [
         "id": "playful-kick",
         "name": "Playful Kick",
         "cost": [
+          "D",
           "C"
         ],
         "baseDamage": 20,
@@ -2579,6 +2634,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "gentle-slap",
         "name": "Gentle Slap",
         "cost": [
+          "D",
+          "D",
           "C"
         ],
         "baseDamage": 100,
@@ -2617,7 +2674,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "surf",
         "name": "Surf",
         "cost": [
-          "C"
+          "R",
+          "W"
         ],
         "baseDamage": 50,
         "damageModifier": "",
@@ -2658,6 +2716,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "iron-tackle",
         "name": "Iron Tackle",
         "cost": [
+          "M",
+          "C",
           "C"
         ],
         "baseDamage": 50,
@@ -2697,6 +2757,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "beam",
         "name": "Beam",
         "cost": [
+          "M",
+          "C",
           "C"
         ],
         "baseDamage": 60,
@@ -2739,6 +2801,9 @@ export const CARDS_LIST: CardDef[] = [
         "id": "metallic-hammer",
         "name": "Metallic Hammer",
         "cost": [
+          "M",
+          "M",
+          "M",
           "C"
         ],
         "baseDamage": 150,
@@ -2780,6 +2845,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "dig-claws",
         "name": "Dig Claws",
         "cost": [
+          "C",
+          "C",
           "C"
         ],
         "baseDamage": 50,
@@ -2812,7 +2879,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "undermine",
         "name": "Undermine",
         "cost": [
-          "C"
+          "M",
+          "M"
         ],
         "baseDamage": 90,
         "damageModifier": "",
@@ -2822,7 +2890,9 @@ export const CARDS_LIST: CardDef[] = [
         "id": "maximum-drilling",
         "name": "Maximum Drilling",
         "cost": [
-          "C"
+          "M",
+          "M",
+          "M"
         ],
         "baseDamage": 200,
         "damageModifier": "+",
@@ -2860,6 +2930,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "protect-charge",
         "name": "Protect Charge",
         "cost": [
+          "M",
+          "M",
           "C"
         ],
         "baseDamage": 150,
@@ -2993,6 +3065,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "rapid-fire-combo",
         "name": "Rapid-Fire Combo",
         "cost": [
+          "C",
+          "C",
           "C"
         ],
         "baseDamage": 200,
@@ -3031,6 +3105,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "storm-emerald",
         "name": "Storm Emerald",
         "cost": [
+          "R",
+          "L",
           "C"
         ],
         "baseDamage": 50,
@@ -3070,6 +3146,7 @@ export const CARDS_LIST: CardDef[] = [
         "id": "talon-hunt",
         "name": "Talon Hunt",
         "cost": [
+          "C",
           "C"
         ],
         "baseDamage": 150,
@@ -3110,7 +3187,10 @@ export const CARDS_LIST: CardDef[] = [
         "id": "shining-feathers",
         "name": "Shining Feathers",
         "cost": [
-          "C"
+          "R",
+          "R",
+          "R",
+          "R"
         ],
         "baseDamage": 160,
         "damageModifier": "",
@@ -3148,6 +3228,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "eon-blade",
         "name": "Eon Blade",
         "cost": [
+          "P",
+          "P",
           "C"
         ],
         "baseDamage": 200,
@@ -3188,6 +3270,8 @@ export const CARDS_LIST: CardDef[] = [
         "id": "volt-cyclone",
         "name": "Volt Cyclone",
         "cost": [
+          "L",
+          "C",
           "C"
         ],
         "baseDamage": 140,

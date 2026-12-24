@@ -48,9 +48,9 @@ if (fs.existsSync('docs/sources/cards-raw.json')) {
           if (rDmg !== ca.baseDamage) {
             errors.push(`${c.id} ${ca.name}: baseDamage mismatch (${ca.baseDamage} vs printed ${rDmg})`);
           }
-          const rCostLen = (ra.cost || []).filter((x: string) => x !== '0').length;
-          if (rCostLen !== ca.cost.length) {
-            errors.push(`${c.id} ${ca.name}: energy cost length mismatch (${ca.cost.length} vs printed ${rCostLen})`);
+          const rSymbols = (ra.cost || []).flatMap((x: string) => [...x]).filter((x: string) => x !== '0');
+          if (rSymbols.length !== ca.cost.length || rSymbols.some((sym: string, idx: number) => ca.cost[idx] !== sym)) {
+            errors.push(`${c.id} ${ca.name}: energy cost mismatch (${ca.cost.join('')} vs printed ${rSymbols.join('')})`);
           }
         }
       }

@@ -571,36 +571,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         </div>
       </div>
 
-      {/* 4. PLAYER BOARD HALF (Active + 5 Droppable Bench Slots) */}
+      {/* 4. PLAYER BOARD HALF (Bench Left + Active CENTERED facing Opponent Active + Status Right) */}
       <div className="pf-board-half">
-        <div className="pf-active-wrap">
-          <div
-            className={`pf-slot active-slot ${
-              pv.me.active && targetableMyPokemonUids.has(pv.me.active.uid) ? 'target-legal' : ''
-            }`}
-            data-pokemon-uid={pv.me.active?.uid || ''}
-            onClick={() => pv.me.active && handleMyPokemonClick(pv.me.active)}
-          >
-            {pv.me.active ? (
-              <CardFace
-                cardId={pv.me.active.cardId}
-                pokemon={pv.me.active}
-                maxHp={query.effectiveMaxHp(state, humanSeat, pv.me.active)}
-                playable={targetableMyPokemonUids.has(pv.me.active.uid)}
-                onHoverEnter={(id, r, m) =>
-                  onHoverZoom(id, r, m, query.effectiveMaxHp(state, humanSeat, pv.me.active!))
-                }
-                onHoverLeave={onHoverLeave}
-                onZoom={(id, r, m) =>
-                  onPinnedZoom(id, r, m, query.effectiveMaxHp(state, humanSeat, pv.me.active!))
-                }
-              />
-            ) : (
-              <span className="pf-slot-label">Your Active</span>
-            )}
-          </div>
-        </div>
-
         <div className="pf-bench-row">
           {pv.me.bench.map((mon, idx) => {
             const isTarget = mon !== null && targetableMyPokemonUids.has(mon.uid);
@@ -629,6 +601,34 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               </div>
             );
           })}
+        </div>
+
+        <div className="pf-active-wrap">
+          <div
+            className={`pf-slot active-slot ${
+              pv.me.active && targetableMyPokemonUids.has(pv.me.active.uid) ? 'target-legal' : ''
+            }`}
+            data-pokemon-uid={pv.me.active?.uid || ''}
+            onClick={() => pv.me.active && handleMyPokemonClick(pv.me.active)}
+          >
+            {pv.me.active ? (
+              <CardFace
+                cardId={pv.me.active.cardId}
+                pokemon={pv.me.active}
+                maxHp={query.effectiveMaxHp(state, humanSeat, pv.me.active)}
+                playable={targetableMyPokemonUids.has(pv.me.active.uid)}
+                onHoverEnter={(id, r, m) =>
+                  onHoverZoom(id, r, m, query.effectiveMaxHp(state, humanSeat, pv.me.active!))
+                }
+                onHoverLeave={onHoverLeave}
+                onZoom={(id, r, m) =>
+                  onPinnedZoom(id, r, m, query.effectiveMaxHp(state, humanSeat, pv.me.active!))
+                }
+              />
+            ) : (
+              <span className="pf-slot-label">Your Active</span>
+            )}
+          </div>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4, fontSize: 11, color: '#94a3b8' }}>

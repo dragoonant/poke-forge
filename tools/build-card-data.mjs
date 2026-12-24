@@ -266,7 +266,7 @@ for (const c of raw.cards) {
 
     const attacks = c.attacks.map(a => {
       const id = slugify(a.name);
-      const cost = a.cost.map(mapSymbol).filter(Boolean);
+      const cost = a.cost.flatMap(s => [...s]).map(mapSymbol).filter(Boolean);
       const dmgNum = parseInt(a.damage || '0', 10) || 0;
       const mod = a.damage.endsWith('+') ? '+' : (a.damage.endsWith('×') || a.damage.endsWith('x')) ? '×' : '';
       const ov = ATTACK_SUMMARY_OVERRIDES[id] || {};

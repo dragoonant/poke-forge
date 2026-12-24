@@ -527,11 +527,11 @@ export function startTrainerEffect(state: GameState, seat: Seat, card: CardInsta
         seat,
         sourceCardId: card.cardId,
         purpose: 'sacred-ash',
-        prompt: 'Sacred Ash: Choose up to 5 Pokémon from discard to shuffle into your deck.',
+        prompt: 'Sacred Ash: Choose 5 Pokémon from discard to shuffle into your deck.',
         zone: 'discard',
         cards: [...p.discard],
         validUids: valid.map(c => c.uid),
-        min: Math.min(1, valid.length),
+        min: Math.min(5, valid.length),
         max: Math.min(5, valid.length),
         continuation: { id: 'discard-to-deck-shuffle', data: {} },
       };
@@ -792,7 +792,7 @@ export function canActivateAbility(
     case 'recon-directive':
       return p.deck.length > 0;
     case 'adrena-brain': {
-      const hasDark = pokemon.energy.some(e => getCard(e.cardId).provides === 'Darkness' || getCard(e.cardId).specialEnergyId === 'neo-upper-energy');
+      const hasDark = countEnergyOfTypes(state, seat, pokemon, ['D']) > 0;
       const hasMyDamaged = getAllPokemon(state, seat).some(m => m.damage > 0);
       const hasOpp = getAllPokemon(state, otherSeat(seat)).length > 0;
       return hasDark && hasMyDamaged && hasOpp;
@@ -1295,13 +1295,9 @@ export function executeAttack(
     return;
   }
 
-  // Metallic Hammer: optional discard 3 Metal Energy for +150 damage
+  // Metallic Hammer: optional discard 3 Metal Energy (units) for +150 damage
   if (atk.id === 'metallic-hammer') {
-    const metalCards = attacker.energy.filter(e => {
-      const ed = getCard(e.cardId);
-      return ed.provides === 'Metal' || (ed.specialEnergyId === 'neo-upper-energy' && atkDef.stage === 'Stage2');
-    });
-    if (metalCards.length >= 3) {
+    if (countEnergyOfTypes(state, seat, attacker, ['M']) >= 3) {
       state.pending = {
         kind: 'PICK_OPTION',
         seat,
@@ -2356,9 +2352,11 @@ export function resolveContinuation(
       if (fromLoc && toLoc) {
         const actual = Math.min(count, Math.floor(fromLoc.pokemon.damage / 10));
         if (actual > 0) {
-          fromLoc.pokemon.damage -= actual * 10;
-          placeDamageCounters(state, seat, toLoc.seat, toLoc.pokemon, actual, 'ability');
-          checkKnockOuts(state, 'continue-main');
+          const placed = placeDamageCounters(state, seat, toLoc.seat, toLoc.pokemon, actual, 'ability');
+          if (placed > 0) {
+            fromLoc.pokemon.damage -= placed * 10;
+            checkKnockOuts(state, 'continue-main');
+          }
         }
       }
       break;
@@ -2661,9 +2659,15 @@ export function resolveContinuation(
         const keep: CardInstance[] = [];
         for (const e of atkLoc.pokemon.energy) {
           const ed = getCard(e.cardId);
-          if (rem > 0 && (ed.provides === 'Metal' || ed.specialEnergyId === 'neo-upper-energy')) {
+          const units =
+            ed.specialEnergyId === 'neo-upper-energy' && getCard(atkLoc.pokemon.cardId).stage === 'Stage2'
+              ? 2
+              : ed.provides === 'Metal'
+                ? 1
+                : 0;
+          if (rem > 0 && units > 0) {
             p.discard.push(e);
-            rem--;
+            rem = Math.max(0, rem - units);
           } else {
             keep.push(e);
           }

@@ -521,7 +521,8 @@ export function checkKnockOuts(
         p.discard.push(...cards);
         const prizeValue = def.prizes || 1;
         prizesEarned[opp] += prizeValue;
-        if (seat !== state.activeSeat) {
+        // Standard rule: Checkup KOs occur between turns, NOT "during your opponent's last turn"
+        if (seat !== state.activeSeat && afterStep !== 'checkup') {
           p.koLastOpponentTurn = true;
         }
         emit(
