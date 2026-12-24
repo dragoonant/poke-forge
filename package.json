@@ -1,0 +1,37 @@
+{
+  "name": "poke-forge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4179 --strictPort",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "playwright test",
+    "gate": "node tools/gate.mjs",
+    "validate:data": "tsx tools/validate-data.ts",
+    "sim": "tsx tools/sim.ts",
+    "audit:cards": "tsx tools/audit-cards.ts",
+    "ai:bench": "tsx tools/ai-bench.ts",
+    "check:look": "node tools/check-look.mjs",
+    "check:art": "node tools/check-art.mjs"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.51.1",
+    "@types/node": "^22.13.10",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "sharp": "^0.33.5",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.1",
+    "vitest": "^3.0.8"
+  }
+}
