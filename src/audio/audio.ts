@@ -12,23 +12,160 @@ export interface SoundEntry {
  * Procedural Web Audio fallback provides crisp, quiet stadium feedback until M6 MP3/OGG takes are generated.
  */
 export const AUDIO_MANIFEST: SoundEntry[] = [
-  { id: 'card-play', label: 'Card Play', category: 'sfx', files: [] },
-  { id: 'card-draw', label: 'Card Draw', category: 'sfx', files: [] },
-  { id: 'energy-attach', label: 'Energy Attach', category: 'sfx', files: [] },
-  { id: 'evolve', label: 'Evolution Chime', category: 'sfx', files: [] },
-  { id: 'attack-hit', label: 'Attack Impact', category: 'sfx', files: [] },
-  { id: 'attack-super', label: 'Super Effective Hit', category: 'sfx', files: [] },
-  { id: 'ko-shatter', label: 'Knock Out', category: 'sfx', files: [] },
-  { id: 'prize-claim', label: 'Prize Claim', category: 'sfx', files: [] },
-  { id: 'heal', label: 'Heal', category: 'sfx', files: [] },
-  { id: 'shuffle', label: 'Deck Shuffle', category: 'sfx', files: [] },
-  { id: 'coin-flip', label: 'Coin Flip', category: 'sfx', files: [] },
-  { id: 'ui-click', label: 'UI Click', category: 'sfx', files: [] },
-  { id: 'music-calm', label: 'Stadium Lobby / Early Match', category: 'music', files: [] },
-  { id: 'music-battle', label: 'Championship Battle', category: 'music', files: [] },
-  { id: 'music-tense', label: 'Final Prize Tension', category: 'music', files: [] },
-  { id: 'music-victory', label: 'Champion Victory', category: 'music', files: [] },
-  { id: 'music-defeat', label: 'Match Defeat', category: 'music', files: [] },
+  {
+    "id": "card-play",
+    "label": "Card Play",
+    "category": "sfx",
+    "files": [
+      "./audio/sfx/card-play-1.mp3?v=cf492976",
+      "./audio/sfx/card-play-2.mp3?v=04370df7",
+      "./audio/sfx/card-play-3.mp3?v=8aad1ce7"
+    ]
+  },
+  {
+    "id": "card-draw",
+    "label": "Card Draw",
+    "category": "sfx",
+    "files": [
+      "./audio/sfx/card-draw-1.mp3?v=6d99a4bb",
+      "./audio/sfx/card-draw-2.mp3?v=aba44d1d",
+      "./audio/sfx/card-draw-3.mp3?v=002ab8b9"
+    ]
+  },
+  {
+    "id": "energy-attach",
+    "label": "Energy Attach",
+    "category": "sfx",
+    "files": [
+      "./audio/sfx/energy-attach-1.mp3?v=64fc13cb",
+      "./audio/sfx/energy-attach-2.mp3?v=8c7e3372",
+      "./audio/sfx/energy-attach-3.mp3?v=a3ef36a9"
+    ]
+  },
+  {
+    "id": "evolve",
+    "label": "Evolution Chime",
+    "category": "sfx",
+    "files": [
+      "./audio/sfx/evolve-1.mp3?v=7dd3a38d",
+      "./audio/sfx/evolve-2.mp3?v=02214c11"
+    ]
+  },
+  {
+    "id": "attack-hit",
+    "label": "Attack Impact",
+    "category": "sfx",
+    "files": [
+      "./audio/sfx/attack-hit-1.mp3?v=759c4966",
+      "./audio/sfx/attack-hit-2.mp3?v=580a4ef0",
+      "./audio/sfx/attack-hit-3.mp3?v=262ce1bb"
+    ]
+  },
+  {
+    "id": "attack-super",
+    "label": "Super Effective Hit",
+    "category": "sfx",
+    "files": [
+      "./audio/sfx/attack-super-1.mp3?v=240f9aed",
+      "./audio/sfx/attack-super-2.mp3?v=b6acfd1e",
+      "./audio/sfx/attack-super-3.mp3?v=6fa1f92c"
+    ]
+  },
+  {
+    "id": "ko-shatter",
+    "label": "Knock Out",
+    "category": "sfx",
+    "files": [
+      "./audio/sfx/ko-shatter-1.mp3?v=380c8dc7",
+      "./audio/sfx/ko-shatter-2.mp3?v=10f947d6"
+    ]
+  },
+  {
+    "id": "prize-claim",
+    "label": "Prize Claim",
+    "category": "sfx",
+    "files": [
+      "./audio/sfx/prize-claim-1.mp3?v=a54b5f8f",
+      "./audio/sfx/prize-claim-2.mp3?v=439d6586"
+    ]
+  },
+  {
+    "id": "heal",
+    "label": "Heal",
+    "category": "sfx",
+    "files": [
+      "./audio/sfx/heal-1.mp3?v=1a85b4b4",
+      "./audio/sfx/heal-2.mp3?v=d0f8dff8"
+    ]
+  },
+  {
+    "id": "shuffle",
+    "label": "Deck Shuffle",
+    "category": "sfx",
+    "files": [
+      "./audio/sfx/shuffle-1.mp3?v=a5c9290a",
+      "./audio/sfx/shuffle-2.mp3?v=bfcb7f97"
+    ]
+  },
+  {
+    "id": "coin-flip",
+    "label": "Coin Flip",
+    "category": "sfx",
+    "files": [
+      "./audio/sfx/coin-flip-1.mp3?v=610a8f6c",
+      "./audio/sfx/coin-flip-2.mp3?v=1b4b94c1"
+    ]
+  },
+  {
+    "id": "ui-click",
+    "label": "UI Click",
+    "category": "sfx",
+    "files": [
+      "./audio/sfx/ui-click-1.mp3?v=12bff547",
+      "./audio/sfx/ui-click-2.mp3?v=a487fa23",
+      "./audio/sfx/ui-click-3.mp3?v=96932d1f"
+    ]
+  },
+  {
+    "id": "music-calm",
+    "label": "Stadium Lobby / Early Match",
+    "category": "music",
+    "files": [
+      "./audio/music/music-calm.mp3?v=10d7a168"
+    ]
+  },
+  {
+    "id": "music-battle",
+    "label": "Championship Battle",
+    "category": "music",
+    "files": [
+      "./audio/music/music-battle.mp3?v=bd82837f"
+    ]
+  },
+  {
+    "id": "music-tense",
+    "label": "Final Prize Tension",
+    "category": "music",
+    "files": [
+      "./audio/music/music-tense.mp3?v=1baa0046"
+    ]
+  },
+  {
+    "id": "music-victory",
+    "label": "Champion Victory",
+    "category": "music",
+    "files": [
+      "./audio/music/music-victory.mp3?v=4b2dd95e"
+    ]
+  },
+  {
+    "id": "music-defeat",
+    "label": "Match Defeat",
+    "category": "music",
+    "files": [
+      "./audio/music/music-defeat.mp3?v=212961c0"
+    ]
+  }
 ];
 
 class StadiumAudioEngine {

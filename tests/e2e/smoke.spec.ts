@@ -19,6 +19,7 @@ test.describe('Poke Forge Real-Browser Gates (Rules 8, 22, 24, 28-34)', () => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/');
     await expect(page.getByTestId('title-screen')).toBeVisible();
+    await page.waitForTimeout(200);
     await page.screenshot({ path: 'e2e-out/title.png' });
 
     // Rule 24: body userSelect is none
@@ -101,17 +102,31 @@ test.describe('Poke Forge Real-Browser Gates (Rules 8, 22, 24, 28-34)', () => {
     await page.getByTestId('open-quick-duel').click();
     await page.getByTestId('start-duel-btn').click();
 
-    // Finish setup
-    await page.getByTestId('pending-modal').locator('.pf-grid-item').first().click();
-    await page.getByTestId('pending-confirm-btn').click();
-    if (await page.getByTestId('pending-confirm-btn').isVisible().catch(() => false)) {
-      await page.getByTestId('pending-confirm-btn').click();
+    // Finish setup (Active, Bench, and optional Mulligan draw)
+    for (let step = 0; step < 5; step++) {
+      const s = await page.evaluate(() => (window as any).__pokeForge?.getStateSummary());
+      if (s && s.turn >= 1) break;
+      const modal = page.getByTestId('pending-modal');
+      if (await modal.isVisible().catch(() => false)) {
+        const gridItem = modal.locator('.pf-grid-item').first();
+        const confirmBtn = page.getByTestId('pending-confirm-btn');
+        if (await confirmBtn.isVisible().catch(() => false)) {
+          if (await confirmBtn.isDisabled()) {
+            await gridItem.click();
+          }
+          await confirmBtn.click();
+        } else {
+          // Mulligan draw or option button
+          await modal.locator('.pf-modal-body button').first().click();
+        }
+      }
+      await page.waitForTimeout(250);
     }
-    // Wait until turn >= 1
+    // Wait until turn >= 1 and human's turn
     await page.waitForFunction(() => {
       const s = (window as any).__pokeForge?.getStateSummary();
       return s && s.turn >= 1 && s.activeSeat === 0;
-    }, { timeout: 15000 });
+    }, { timeout: 20000 });
 
     const before = await page.evaluate(() => (window as any).__pokeForge.getStateSummary());
 

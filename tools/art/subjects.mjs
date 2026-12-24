@@ -60,8 +60,8 @@ export const AUDITION_STYLES = [
   },
 ];
 
-/** Default locked style (Style D — Kinetic Anime Keyframe) selected from 10-style audition; all 10 saved for morning owner review. */
-export const DEFAULT_STYLE_ID = 'D';
+/** Default locked style (Style A — Modern Championship Painted Cel) selected after 10-style audition + 3-card sample QC; all 10 saved for morning owner review. */
+export const DEFAULT_STYLE_ID = 'A';
 
 /**
  * Exact visual subject + scene clause keyed by card name (covers all 127 unique card names).
@@ -122,7 +122,7 @@ export const SUBJECT_BY_NAME = {
   'Applin': 'tiny bright green wyrm peeking cheerfully from inside a glossy red orchard apple hanging on a sunlit wooden branch',
   'Dipplin': 'glossy crimson candied-apple dragon with twin playful green dragon heads emerging from swirling golden caramel syrup in a festive orchard',
   'Hydrapple ex': 'grand multi-headed emerald dragon sovereign rising from a huge glistening ruby-red syrupy apple shell, seven sinuous golden-horned dragon heads weaving through sparkling amber nectar',
-  'Chikorita': 'gentle pale-green pear-shaped sprout creature with a single large vibrant leaf sweeping above its head and a ring of tiny buds around its neck in a breezy meadow',
+  'Chikorita': 'gentle pale-green four-legged baby dinosaur sprout creature with expressive bright crimson eyes, a single large vibrant leaf sweeping above its head, and a ring of tiny buds around its neck in a breezy meadow',
   'Bayleef': 'spirited pale-yellow dinosaur creature with a curved crest leaf and a collar of rolled aromatic green leaves around its neck bounding across sunlit hills',
   'Meganium': 'majestic graceful pale-green sauropod with a wide blooming pink-and-gold flower collar framing its neck, radiating soft healing emerald light across a flower valley',
   'Carvanha': 'ferocious round crimson-and-blue piranha creature with a yellow star marking and jagged fangs darting through turbulent ocean spray',
@@ -140,7 +140,7 @@ export const SUBJECT_BY_NAME = {
   'Mega Rayquaza ex': 'colossal emerald-green sky serpent dragon soaring above storm clouds with glowing golden energy ribbons streaming from its horned jaw, radiant amber markings blazing against starry twilight',
   'Talonflame ex': 'sleek fiery-crimson and slate-gray peregrine falcon diving at supersonic speed with glowing ember-trailed wings slicing through golden clouds',
   "Ethan's Ho-Oh ex": 'radiant legendary phoenix bird with shimmering crimson, gold, and emerald plumage spreading massive wings across a rainbow-lit sky above mountain peaks',
-  'Latias ex': 'aerodynamic crimson-and-white jet-dragon gliding effortlessly over sunlit coastal clouds with a glowing blue prism triangle on its chest',
+  'Latias ex': 'graceful aerodynamic crimson-and-white winged dragon creature with sleek swept wing feathers, expressive golden eyes, and a glowing blue crystal triangle on its chest soaring effortlessly over sunlit coastal clouds',
   'Iron Thorns ex': 'futuristic armored emerald-and-silver cybernetic dinosaur with glowing cyan LED visor eyes and neon-green crystalline back spikes discharging electric arcs',
 
   // === TRAINERS (55 unique names) ===
@@ -177,7 +177,7 @@ export const SUBJECT_BY_NAME = {
   "Ethan's Adventure": 'spirited young trainer in a bold gold-and-black cap trekking across a sweeping sunlit mountain ridge overlooking glowing volcanic valleys',
   "Lana's Aid": 'kind blue-haired ocean trainer tossing a shimmering woven fishing net sparkling with healing water droplets beside turquoise waves',
   'Kieran': 'intense dark-haired rival champion in sleek black-and-gold tournament attire clenching a fist amidst swirling electric blue and amber spotlights',
-  'Redeemable Ticket': 'gleaming metallic gold-and-cyan embossed championship voucher floating amidst shimmering prize sparkles on a dark velvet surface',
+  'Redeemable Ticket': 'gleaming metallic gold-and-cyan octagonal championship prize medallion etched with a pure geometric star motif floating amidst shimmering sparkles on dark velvet',
   'Sacred Ash': 'ornate golden phoenix-winged urn overflowing with luminous rainbow-tinted restorative embers drifting upward into warm sunlight',
   'Brave Bangle': 'forged silver-and-crimson warrior wrist cuff etched with fierce geometric lightning motifs glowing with fiery orange aura',
   "Wally's Compassion": 'gentle green-haired trainer kneeling in a sunlit emerald flower meadow holding a radiant healing green crystal sphere',
