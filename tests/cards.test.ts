@@ -201,4 +201,97 @@ describe('Per-Card Behaviour Tests across all 10 Standard archetypes', () => {
     expect(res5.ok).toBe(true);
     expect(res5.state.players[s2].hand.length).toBe(6);
   });
+
+  it('Strict rules (A4): Corkscrew Dive prompts Yes/No draw and Tuck Tail is mandatory even on empty Bench', () => {
+    // 1. Corkscrew Dive prompts Yes/No
+    let state = setupBoard('cynthias-garchomp-ex', 'mega-venusaur-ex');
+    const s = state.activeSeat;
+    const opp = query.otherSeat(s);
+    const gar = mon('DRI-104', 'p-gar', s);
+    gar.energy.push({ uid: 'ef1', cardId: 'MEE-14', owner: s });
+    state.players[s].active = gar;
+    state.players[s].hand = [{ uid: 'h1', cardId: 'MEE-14', owner: s }];
+    state.players[opp].active = mon('MEG-3', 'o-ven', opp);
+
+    let res = apply(state, { type: 'USE_ATTACK', seat: s, attackIndex: 0 });
+    expect(res.ok).toBe(true);
+    expect(res.state.pending?.kind).toBe('PICK_OPTION');
+    // Decline draw -> hand stays 1!
+    res = apply(res.state, { type: 'CHOOSE_OPTION', seat: s, optionId: 'no' });
+    expect(res.ok).toBe(true);
+    expect(res.state.players[s].hand.length).toBe(1);
+
+    // 2. Tuck Tail returns Meowth ex even with empty Bench -> immediate opponent win!
+    const st2 = setupBoard('dragapult-ex', 'mega-lucario-ex');
+    const s2 = st2.activeSeat;
+    const opp2 = query.otherSeat(s2);
+    const meow = mon('POR-62', 'p-meow', s2);
+    meow.energy.push(
+      { uid: 'e1', cardId: 'MEE-10', owner: s2 },
+      { uid: 'e2', cardId: 'MEE-10', owner: s2 },
+      { uid: 'e3', cardId: 'MEE-10', owner: s2 }
+    );
+    st2.players[s2].active = meow;
+    st2.players[s2].bench = [null, null, null, null, null];
+    st2.players[opp2].active = mon('MEG-77', 'o-luc', opp2);
+    const r2 = apply(st2, { type: 'USE_ATTACK', seat: s2, attackIndex: 0 });
+    expect(r2.ok).toBe(true);
+    expect(r2.state.winner).toBe(opp2);
+  });
+
+  it('New 4 Standard archetypes: Alakazam Dusknoir, Greninja ex, Slowking Seek Inspiration, Basic Box Area Zero + Raging Bolt', () => {
+    // 1. Alakazam Powerful Hand (2 counters x hand size) + Psyduck Damp blocking Dusknoir Cursed Blast
+    let st = setupBoard('alakazam-dusknoir', 'greninja-ex');
+    const s = st.activeSeat;
+    const opp = query.otherSeat(s);
+    const ala = mon('MEG-56', 'p-ala', s);
+    ala.energy.push({ uid: 'ep1', cardId: 'MEE-13', owner: s });
+    st.players[s].active = ala;
+    st.players[s].hand = Array.from({ length: 8 }, (_, i) => ({ uid: `hc-${i}`, cardId: 'MEE-13', owner: s }));
+    st.players[s].bench[0] = mon('PRE-37', 'p-dusk', s);
+    st.players[opp].active = mon('TWM-106', 'o-gren', opp);
+    st.players[opp].bench[0] = mon('ASC-39', 'o-psy', opp); // Psyduck Damp!
+    expect(query.isAbilityActive(st, s, st.players[s].bench[0]!, 'cursed-blast')).toBe(false);
+    const resAla = apply(st, { type: 'USE_ATTACK', seat: s, attackIndex: 0 });
+    expect(resAla.ok).toBe(true);
+    expect(resAla.state.players[opp].active!.damage).toBe(160); // 8 cards x 20 = 160!
+
+    // 2. Basic Box: Area Zero Underdepths expands Bench to 8 with Tera + Raging Bolt Bellowing Thunder
+    let stB = setupBoard('basic-box', 'slowking-toolbox');
+    const sb = stB.activeSeat;
+    const oppb = query.otherSeat(sb);
+    const bolt = mon('TEF-123', 'p-bolt', sb);
+    bolt.energy.push(
+      { uid: 'el1', cardId: 'MEE-12', owner: sb },
+      { uid: 'ef1', cardId: 'MEE-14', owner: sb },
+      { uid: 'eg1', cardId: 'MEE-9', owner: sb }
+    );
+    stB.players[sb].active = bolt;
+    stB.players[sb].bench[0] = mon('TWM-64', 'p-well', sb); // Tera!
+    stB.stadium = { card: { uid: 'st-az', cardId: 'SCR-131', owner: sb }, owner: sb };
+    expect(query.maxBenchSize(stB, sb)).toBe(8);
+    stB.players[oppb].active = mon('SCR-58', 'o-slow', oppb);
+    let rBolt = apply(stB, { type: 'USE_ATTACK', seat: sb, attackIndex: 1 });
+    expect(rBolt.ok).toBe(true);
+    expect(rBolt.state.pending?.kind).toBe('PICK_OPTION');
+    rBolt = apply(rBolt.state, { type: 'CHOOSE_OPTION', seat: sb, optionId: '3' });
+    expect(rBolt.ok).toBe(true);
+    // 3 x 70 = 210 -> KO's 120HP Slowking!
+    expect(rBolt.state.players[oppb].active).toBeNull();
+
+    // 3. Slowking Academy at Night + Lillie's Clefairy ex Fairy Zone (Dragon Weak to Psychic x2)
+    const stS = setupBoard('slowking-toolbox', 'dragapult-ex');
+    const ss = stS.activeSeat;
+    const opps = query.otherSeat(ss);
+    const clef = mon('JTG-56', 'p-clef', ss);
+    clef.energy.push({ uid: 'ep1', cardId: 'MEE-13', owner: ss }, { uid: 'ec1', cardId: 'MEE-13', owner: ss });
+    stS.players[ss].active = clef;
+    stS.players[ss].bench = [mon('SCR-57', 'b1', ss), mon('SCR-57', 'b2', ss), null, null, null];
+    stS.players[opps].active = mon('TWM-130', 'o-drag', opps); // Dragon 320HP, normally Weakness: none
+    stS.players[opps].bench = [mon('TWM-128', 'ob1', opps), null, null, null, null];
+    // Full Moon Rondo = 20 + 20*(3 benched) = 80; Fairy Zone makes Dragon Weak to Psychic -> 160!
+    const rClef = apply(stS, { type: 'USE_ATTACK', seat: ss, attackIndex: 0 });
+    expect(rClef.ok).toBe(true);
+    expect(rClef.state.players[opps].active!.damage).toBe(160);
+  });
 });

@@ -148,13 +148,13 @@ test.describe('Poke Forge Real-Browser Gates (Rules 8, 22, 24, 28-34)', () => {
     await expect(page.getByTestId('corrupt-save-notice')).toBeVisible();
   });
 
-  test('Auto-play (?auto&fast) sweeps all 10 Standard decks through the live screen with 0 errors', async ({ page }) => {
+  test('Auto-play (?auto&fast) sweeps all 14 Standard decks through the live screen with 0 errors', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', err => errors.push(err.message));
 
     await page.setViewportSize({ width: 1280, height: 720 });
-    // 5 pairings cover all 10 decks (0v1, 2v3, 4v5, 6v7, 8v9)
-    for (let pair = 0; pair < 5; pair++) {
+    // 7 pairings cover all 14 decks (0v1 .. 12v13)
+    for (let pair = 0; pair < 7; pair++) {
       await page.goto(`/?auto&fast&d0=${pair * 2}&d1=${pair * 2 + 1}`);
       await expect(page.getByTestId('battle-arena')).toBeVisible();
       await page.waitForFunction(

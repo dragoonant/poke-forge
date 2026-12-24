@@ -115,6 +115,150 @@ export const DECKS_LIST: DeckDef[] = [
     ]
   },
   {
+    "id": "greninja-ex",
+    "name": "Greninja ex",
+    "archetype": "Tera Snipe & Mega Water",
+    "primaryType": "Water",
+    "featuredCardId": "TWM-106",
+    "description": "Tera Greninja ex pairs Shinobi Blade tutoring and Mirage Barrage double-snipe with Mega Starmie ex and Grand Tree.",
+    "sourceUrl": "https://limitlesstcg.com/decks",
+    "fetchedDate": "2026-12-23",
+    "cards": [
+      {
+        "cardId": "CRI-20",
+        "count": 3
+      },
+      {
+        "cardId": "CRI-21",
+        "count": 2
+      },
+      {
+        "cardId": "TWM-106",
+        "count": 2
+      },
+      {
+        "cardId": "PRE-35",
+        "count": 2
+      },
+      {
+        "cardId": "PRE-36",
+        "count": 2
+      },
+      {
+        "cardId": "PRE-37",
+        "count": 2
+      },
+      {
+        "cardId": "ASC-46",
+        "count": 2
+      },
+      {
+        "cardId": "ASC-47",
+        "count": 2
+      },
+      {
+        "cardId": "POR-62",
+        "count": 2
+      },
+      {
+        "cardId": "POR-20",
+        "count": 1
+      },
+      {
+        "cardId": "POR-21",
+        "count": 1
+      },
+      {
+        "cardId": "SSP-76",
+        "count": 1
+      },
+      {
+        "cardId": "ASC-142",
+        "count": 1
+      },
+      {
+        "cardId": "MEG-119",
+        "count": 3
+      },
+      {
+        "cardId": "MEG-114",
+        "count": 2
+      },
+      {
+        "cardId": "WHT-84",
+        "count": 2
+      },
+      {
+        "cardId": "CRI-76",
+        "count": 1
+      },
+      {
+        "cardId": "POR-76",
+        "count": 1
+      },
+      {
+        "cardId": "DRI-176",
+        "count": 1
+      },
+      {
+        "cardId": "SFA-57",
+        "count": 1
+      },
+      {
+        "cardId": "TEF-160",
+        "count": 1
+      },
+      {
+        "cardId": "MEG-131",
+        "count": 4
+      },
+      {
+        "cardId": "POR-81",
+        "count": 3
+      },
+      {
+        "cardId": "TEF-144",
+        "count": 3
+      },
+      {
+        "cardId": "MEG-125",
+        "count": 2
+      },
+      {
+        "cardId": "CRI-82",
+        "count": 1
+      },
+      {
+        "cardId": "ASC-196",
+        "count": 1
+      },
+      {
+        "cardId": "MEG-130",
+        "count": 1
+      },
+      {
+        "cardId": "SSP-177",
+        "count": 1
+      },
+      {
+        "cardId": "SCR-136",
+        "count": 1
+      },
+      {
+        "cardId": "MEE-11",
+        "count": 4
+      },
+      {
+        "cardId": "WHT-86",
+        "count": 3
+      },
+      {
+        "cardId": "CRI-84",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "ns-zoroark-ex",
     "name": "N's Zoroark ex",
     "archetype": "Darkness Toolbox",
@@ -227,6 +371,134 @@ export const DECKS_LIST: DeckDef[] = [
       {
         "cardId": "MEE-15",
         "count": 8
+      }
+    ]
+  },
+  {
+    "id": "slowking-toolbox",
+    "name": "Slowking Toolbox",
+    "archetype": "Seek Inspiration Combo",
+    "primaryType": "Psychic",
+    "featuredCardId": "SCR-58",
+    "description": "Academy at Night and Ciphermaniac stack Kyurem, Annihilape, and Zeraora on top of deck for Slowking Seek Inspiration.",
+    "sourceUrl": "https://limitlesstcg.com/decks",
+    "fetchedDate": "2026-12-23",
+    "cards": [
+      {
+        "cardId": "SCR-57",
+        "count": 3
+      },
+      {
+        "cardId": "SCR-58",
+        "count": 3
+      },
+      {
+        "cardId": "MEG-104",
+        "count": 3
+      },
+      {
+        "cardId": "SSP-76",
+        "count": 2
+      },
+      {
+        "cardId": "SFA-47",
+        "count": 2
+      },
+      {
+        "cardId": "CRI-61",
+        "count": 1
+      },
+      {
+        "cardId": "PBL-41",
+        "count": 1
+      },
+      {
+        "cardId": "POR-52",
+        "count": 1
+      },
+      {
+        "cardId": "TWM-95",
+        "count": 1
+      },
+      {
+        "cardId": "JTG-56",
+        "count": 1
+      },
+      {
+        "cardId": "POR-62",
+        "count": 1
+      },
+      {
+        "cardId": "DRI-78",
+        "count": 1
+      },
+      {
+        "cardId": "30C-66",
+        "count": 1
+      },
+      {
+        "cardId": "ASC-142",
+        "count": 1
+      },
+      {
+        "cardId": "MEG-119",
+        "count": 4
+      },
+      {
+        "cardId": "TEF-145",
+        "count": 3
+      },
+      {
+        "cardId": "SCR-133",
+        "count": 1
+      },
+      {
+        "cardId": "MEG-131",
+        "count": 4
+      },
+      {
+        "cardId": "POR-81",
+        "count": 3
+      },
+      {
+        "cardId": "ASC-196",
+        "count": 3
+      },
+      {
+        "cardId": "PFL-94",
+        "count": 3
+      },
+      {
+        "cardId": "MEG-130",
+        "count": 1
+      },
+      {
+        "cardId": "TWM-163",
+        "count": 1
+      },
+      {
+        "cardId": "SFA-63",
+        "count": 1
+      },
+      {
+        "cardId": "SFA-54",
+        "count": 4
+      },
+      {
+        "cardId": "POR-88",
+        "count": 4
+      },
+      {
+        "cardId": "MEE-13",
+        "count": 3
+      },
+      {
+        "cardId": "MEE-15",
+        "count": 2
+      },
+      {
+        "cardId": "TWM-166",
+        "count": 1
       }
     ]
   },
@@ -463,6 +735,134 @@ export const DECKS_LIST: DeckDef[] = [
     ]
   },
   {
+    "id": "basic-box",
+    "name": "Basic Box",
+    "archetype": "Tera & Raging Bolt Aggro",
+    "primaryType": "Dragon",
+    "featuredCardId": "TEF-123",
+    "description": "Area Zero Underdepths 8-slot Bench fuels Raging Bolt ex, Wellspring Mask Ogerpon ex, and Iron Leaves ex beatdowns.",
+    "sourceUrl": "https://limitlesstcg.com/decks",
+    "fetchedDate": "2026-12-23",
+    "cards": [
+      {
+        "cardId": "MEG-104",
+        "count": 4
+      },
+      {
+        "cardId": "POR-62",
+        "count": 3
+      },
+      {
+        "cardId": "JTG-56",
+        "count": 2
+      },
+      {
+        "cardId": "SSP-76",
+        "count": 2
+      },
+      {
+        "cardId": "TWM-25",
+        "count": 2
+      },
+      {
+        "cardId": "TEF-25",
+        "count": 1
+      },
+      {
+        "cardId": "SSP-111",
+        "count": 1
+      },
+      {
+        "cardId": "SSP-56",
+        "count": 1
+      },
+      {
+        "cardId": "TWM-64",
+        "count": 1
+      },
+      {
+        "cardId": "TEF-123",
+        "count": 1
+      },
+      {
+        "cardId": "ASC-142",
+        "count": 1
+      },
+      {
+        "cardId": "DLR-88",
+        "count": 1
+      },
+      {
+        "cardId": "SCR-133",
+        "count": 4
+      },
+      {
+        "cardId": "SSP-170",
+        "count": 2
+      },
+      {
+        "cardId": "MEG-114",
+        "count": 2
+      },
+      {
+        "cardId": "TEF-145",
+        "count": 1
+      },
+      {
+        "cardId": "POR-76",
+        "count": 1
+      },
+      {
+        "cardId": "MEG-131",
+        "count": 4
+      },
+      {
+        "cardId": "MEG-115",
+        "count": 4
+      },
+      {
+        "cardId": "ASC-196",
+        "count": 2
+      },
+      {
+        "cardId": "SCR-135",
+        "count": 1
+      },
+      {
+        "cardId": "TWM-165",
+        "count": 1
+      },
+      {
+        "cardId": "JTG-151",
+        "count": 1
+      },
+      {
+        "cardId": "SCR-131",
+        "count": 3
+      },
+      {
+        "cardId": "MEE-9",
+        "count": 6
+      },
+      {
+        "cardId": "MEE-13",
+        "count": 3
+      },
+      {
+        "cardId": "MEE-14",
+        "count": 2
+      },
+      {
+        "cardId": "MEE-12",
+        "count": 2
+      },
+      {
+        "cardId": "MEE-11",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "mega-lucario-ex",
     "name": "Mega Lucario ex",
     "archetype": "Mega Fighting Aggro",
@@ -655,6 +1055,114 @@ export const DECKS_LIST: DeckDef[] = [
       {
         "cardId": "MEE-9",
         "count": 18
+      }
+    ]
+  },
+  {
+    "id": "alakazam-dusknoir",
+    "name": "Alakazam Dusknoir",
+    "archetype": "Hand-Size & Cursed Blast",
+    "primaryType": "Psychic",
+    "featuredCardId": "MEG-56",
+    "description": "Alakazam Psychic Draw builds huge hands for Powerful Hand damage counters backed by Dusknoir Cursed Blast bursts.",
+    "sourceUrl": "https://limitlesstcg.com/decks",
+    "fetchedDate": "2026-12-23",
+    "cards": [
+      {
+        "cardId": "PRE-35",
+        "count": 4
+      },
+      {
+        "cardId": "PRE-36",
+        "count": 2
+      },
+      {
+        "cardId": "PRE-37",
+        "count": 2
+      },
+      {
+        "cardId": "MEG-54",
+        "count": 3
+      },
+      {
+        "cardId": "TWM-80",
+        "count": 1
+      },
+      {
+        "cardId": "MEG-55",
+        "count": 4
+      },
+      {
+        "cardId": "MEG-56",
+        "count": 3
+      },
+      {
+        "cardId": "ASC-16",
+        "count": 2
+      },
+      {
+        "cardId": "DRI-10",
+        "count": 1
+      },
+      {
+        "cardId": "ASC-142",
+        "count": 1
+      },
+      {
+        "cardId": "WHT-84",
+        "count": 4
+      },
+      {
+        "cardId": "PFL-87",
+        "count": 4
+      },
+      {
+        "cardId": "PBL-78",
+        "count": 3
+      },
+      {
+        "cardId": "MEG-114",
+        "count": 1
+      },
+      {
+        "cardId": "MEG-125",
+        "count": 4
+      },
+      {
+        "cardId": "POR-81",
+        "count": 4
+      },
+      {
+        "cardId": "TEF-144",
+        "count": 3
+      },
+      {
+        "cardId": "MEG-128",
+        "count": 3
+      },
+      {
+        "cardId": "CRI-82",
+        "count": 2
+      },
+      {
+        "cardId": "ASC-196",
+        "count": 2
+      },
+      {
+        "cardId": "DRI-168",
+        "count": 1
+      },
+      {
+        "cardId": "TEF-157",
+        "count": 1
+      },
+      {
+        "cardId": "POR-88",
+        "count": 4
+      },
+      {
+        "cardId": "MEE-13",
+        "count": 1
       }
     ]
   },

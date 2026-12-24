@@ -9,6 +9,7 @@ import {
   hasActiveAbilityOnBoard,
   hasRuleBox,
   isAbilityActive,
+  maxBenchSize,
   otherSeat,
 } from './query';
 import { flipCoin, shuffleInPlace } from './rng';
@@ -285,8 +286,13 @@ export function applyAttackDamage(
   }
 
   // Step 3 & 4: Weakness & Resistance (Active target only, not self damage)
+  // Lillie's Clefairy ex Fairy Zone: opponent's Dragon Pokémon become Weak to Psychic (x2)
   if (!opts.isSelfDamage && targetIsActive && attackerSeat !== defenderSeat) {
-    if (!opts.ignoreWeakness && defDef.weakness && defDef.weakness === atkDef.energyType) {
+    let effWeakness = defDef.weakness;
+    if (defDef.energyType === 'Dragon' && hasActiveAbilityOnBoard(state, attackerSeat, 'fairy-zone')) {
+      effWeakness = 'Psychic';
+    }
+    if (!opts.ignoreWeakness && effWeakness && effWeakness === atkDef.energyType) {
       dmg *= 2;
     }
     if (!opts.ignoreResistance && defDef.resistance && defDef.resistance === atkDef.energyType) {
@@ -409,6 +415,12 @@ export function healPokemon(
   return healed;
 }
 
+export function hasBubblyWaterShield(pokemon: PokemonInPlay): boolean {
+  const def = getCard(pokemon.cardId);
+  if (def.energyType !== 'Water') return false;
+  return pokemon.energy.some(e => getCard(e.cardId).specialEnergyId === 'bubbly-water-energy');
+}
+
 export function inflictCondition(
   state: GameState,
   sourceSeat: Seat,
@@ -418,6 +430,12 @@ export function inflictCondition(
   viaAttack = false
 ): boolean {
   const def = getCard(target.cardId);
+  if (hasBubblyWaterShield(target)) {
+    emit(state, targetSeat, 'EFFECT_BLOCKED', `Bubbly Water Energy prevented ${condition} on ${def.name}.`, {
+      targetUid: target.uid,
+    });
+    return false;
+  }
   if (viaAttack && sourceSeat !== targetSeat) {
     if (hasRockyFightingEffectShield(target)) {
       emit(state, targetSeat, 'EFFECT_BLOCKED', `Rocky Fighting Energy prevented ${condition} on ${def.name}.`, {
@@ -514,12 +532,37 @@ export function checkKnockOuts(
     for (const mon of mons) {
       const maxHp = effectiveMaxHp(state, seat, mon);
       if (mon.damage >= maxHp) {
+        const def = getCard(mon.cardId);
+        // Annihilape Durable Body: if KO'd by attack damage, flip coin -> heads survives at 10 HP!
+        if (
+          afterStep === 'end-turn' &&
+          seat !== state.activeSeat &&
+          def.abilities?.some(a => a.id === 'durable-body') &&
+          isAbilityActive(state, seat, mon, 'durable-body')
+        ) {
+          const heads = flipCoin(state);
+          emit(state, seat, 'COIN_TOSS', `${def.name} Durable Body flip: ${heads ? 'Heads (survives with 10 HP!)' : 'Tails (Knocked Out)'}.`, { heads });
+          if (heads) {
+            mon.damage = Math.max(0, maxHp - 10);
+            continue;
+          }
+        }
+
         const wasActive = p.active?.uid === mon.uid;
         removePokemonFromBoard(state, seat, mon.uid);
-        const def = getCard(mon.cardId);
         const cards = collectPokemonCards(mon);
         p.discard.push(...cards);
-        const prizeValue = def.prizes || 1;
+        let prizeValue: number = def.prizes || 1;
+        // Lillie's Pearl: if Lillie's Pokémon KO'd by opponent attack damage, opponent takes 1 fewer Prize!
+        if (
+          afterStep === 'end-turn' &&
+          seat !== state.activeSeat &&
+          def.tags.includes('lillies') &&
+          getActiveToolId(state, mon) === 'lillies-pearl'
+        ) {
+          prizeValue = Math.max(0, prizeValue - 1);
+          emit(state, seat, 'EFFECT_BLOCKED', `Lillie's Pearl reduced Prizes taken for ${def.name} by 1!`);
+        }
         prizesEarned[opp] += prizeValue;
         // Standard rule: Checkup KOs occur between turns, NOT "during your opponent's last turn"
         if (seat !== state.activeSeat && afterStep !== 'checkup') {
@@ -542,6 +585,9 @@ export function checkKnockOuts(
       }
     }
   }
+
+  // Enforce Area Zero Underdepths bench limit if a Tera Pokémon left play
+  enforceBenchLimits(state);
 
   // Queue prizes (active player first, then opponent)
   const order: Seat[] = [state.activeSeat, otherSeat(state.activeSeat)];
@@ -567,6 +613,26 @@ export function checkKnockOuts(
   }
 
   return advanceKoQueue(state);
+}
+
+export function enforceBenchLimits(state: GameState): void {
+  for (const seat of [0, 1] as Seat[]) {
+    const p = state.players[seat];
+    const limit = maxBenchSize(state, seat);
+    if (p.bench.length < limit) {
+      while (p.bench.length < limit) p.bench.push(null);
+    } else if (p.bench.length > limit) {
+      // Compact non-null bench Pokémon and discard overflow past limit (Area Zero Underdepths)
+      const present = p.bench.filter((b): b is PokemonInPlay => b !== null);
+      const keep = present.slice(0, limit);
+      const overflow = present.slice(limit);
+      for (const dropped of overflow) {
+        p.discard.push(...collectPokemonCards(dropped));
+        emit(state, seat, 'DISCARD', `Bench limit dropped to ${limit}: discarded ${getCard(dropped.cardId).name} from Bench.`);
+      }
+      p.bench = Array.from({ length: limit }, (_, i) => keep[i] ?? null);
+    }
+  }
 }
 
 export function advanceKoQueue(state: GameState): boolean {

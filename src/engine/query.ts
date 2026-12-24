@@ -101,6 +101,17 @@ export function isAbilityActive(
     return false;
   }
 
+  // Psyduck Damp: blocks self-KO Abilities (Dusclops/Dusknoir Cursed Blast)
+  if (abilityId === 'cursed-blast') {
+    for (const s of [0, 1] as Seat[]) {
+      for (const m of getAllPokemon(state, s)) {
+        if (getCard(m.cardId).abilities?.some(a => a.id === 'damp') && isAbilityActive(state, s, m, 'damp')) {
+          return false;
+        }
+      }
+    }
+  }
+
   // Iron Thorns ex: While Active, Rule-Box Pokémon (except Future) have no Abilities.
   if (hasRuleBox(def) && !def.tags.includes('future')) {
     for (const s of [0, 1] as Seat[]) {
@@ -184,8 +195,20 @@ export function getProvidedEnergyUnits(state: GameState, seat: Seat, pokemon: Po
       } else {
         units.push({ cardUid: e.uid, symbol: 'C' });
       }
+    } else if (edef.specialEnergyId === 'ignition-energy') {
+      if (def.stage === 'Stage1' || def.stage === 'Stage2') {
+        units.push({ cardUid: e.uid, symbol: 'C' }, { cardUid: e.uid, symbol: 'C' }, { cardUid: e.uid, symbol: 'C' });
+      } else {
+        units.push({ cardUid: e.uid, symbol: 'C' });
+      }
     } else if (edef.specialEnergyId === 'rocky-fighting-energy') {
       units.push({ cardUid: e.uid, symbol: 'F' });
+    } else if (edef.specialEnergyId === 'bubbly-water-energy') {
+      units.push({ cardUid: e.uid, symbol: 'W' });
+    } else if (edef.specialEnergyId === 'telepathic-psychic-energy') {
+      units.push({ cardUid: e.uid, symbol: 'P' });
+    } else if (edef.specialEnergyId === 'boomerang-energy') {
+      units.push({ cardUid: e.uid, symbol: 'C' });
     } else if (edef.provides) {
       const sym = TYPE_TO_SYMBOL[edef.provides];
       units.push({ cardUid: e.uid, symbol: sym });
@@ -279,12 +302,33 @@ export function isAceSpecBlocked(state: GameState, seat: Seat): boolean {
   return false;
 }
 
+export function hasTeraInPlay(state: GameState, seat: Seat): boolean {
+  return getAllPokemon(state, seat).some(m => getCard(m.cardId).tags.includes('tera'));
+}
+
+export function maxBenchSize(state: GameState, seat: Seat): number {
+  if (getStadiumEffectId(state) === 'area-zero-underdepths' && hasTeraInPlay(state, seat)) {
+    return 8;
+  }
+  return 5;
+}
+
 export function hasOpenBenchSlot(state: GameState, seat: Seat): boolean {
-  return state.players[seat].bench.some(slot => slot === null);
+  const limit = maxBenchSize(state, seat);
+  const bench = state.players[seat].bench;
+  for (let i = 0; i < limit; i++) {
+    if (!bench[i]) return true;
+  }
+  return false;
 }
 
 export function firstOpenBenchSlot(state: GameState, seat: Seat): number {
-  return state.players[seat].bench.findIndex(slot => slot === null);
+  const limit = maxBenchSize(state, seat);
+  const bench = state.players[seat].bench;
+  for (let i = 0; i < limit; i++) {
+    if (!bench[i]) return i;
+  }
+  return -1;
 }
 
 export function canEvolveTarget(
@@ -352,6 +396,10 @@ const STAGE2_TO_BASIC: Record<string, string> = {
   'Meganium': 'Chikorita',
   'Metagross': 'Beldum',
   'Talonflame ex': 'Fletchling',
+  'Greninja ex': 'Froakie',
+  'Dusknoir': 'Duskull',
+  'Alakazam': 'Abra',
+  'Annihilape': 'Mankey',
 };
 
 export function isStage2OfBasic(stage2Def: CardDef, basicName: string): boolean {
@@ -539,8 +587,55 @@ export function canPlayTrainerNow(state: GameState, seat: Seat, card: CardInstan
       break;
     case 'pokegear-30':
     case 'bug-catching-set':
+    case 'colresss-tenacity':
+    case 'ciphermaniacs-codebreaking':
       if (p.deck.length === 0) return { ok: false, reason: 'Your deck is empty.' };
       break;
+    case 'azs-tranquility':
+      if (getBenchedPokemon(state, seat).length === 0) {
+        return { ok: false, reason: 'You have no Benched Pokémon to switch to.' };
+      }
+      break;
+    case 'prime-catcher':
+      if (getBenchedPokemon(state, otherSeat(seat)).length === 0) {
+        return { ok: false, reason: 'Opponent has no Benched Pokémon.' };
+      }
+      break;
+    case 'wondrous-patch': {
+      const hasPsyBench = getBenchedPokemon(state, seat).some(m => getCard(m.cardId).energyType === 'Psychic');
+      const hasPsyDisc = p.discard.some(c => getCard(c.cardId).energySubtype === 'Basic' && getCard(c.cardId).provides === 'Psychic');
+      if (!hasPsyBench) return { ok: false, reason: 'No Benched Psychic Pokémon.' };
+      if (!hasPsyDisc) return { ok: false, reason: 'No Basic Psychic Energy in discard.' };
+      break;
+    }
+    case 'glass-trumpet': {
+      if (!hasTeraInPlay(state, seat)) return { ok: false, reason: 'Requires a Tera Pokémon in play.' };
+      const hasColBench = getBenchedPokemon(state, seat).some(m => getCard(m.cardId).energyType === 'Colorless');
+      const hasBasicE = p.discard.some(c => getCard(c.cardId).energySubtype === 'Basic');
+      if (!hasColBench) return { ok: false, reason: 'No Benched Colorless Pokémon.' };
+      if (!hasBasicE) return { ok: false, reason: 'No Basic Energy in discard.' };
+      break;
+    }
+    case 'gwynn': {
+      const hasNonRule = p.hand.some(c => {
+        if (c.uid === card.uid) return false;
+        const d = getCard(c.cardId);
+        return d.supertype === 'Pokemon' && !hasRuleBox(d);
+      });
+      if (!hasNonRule) return { ok: false, reason: 'Need at least 1 non-Rule-Box Pokémon in hand to discard.' };
+      break;
+    }
+    case 'strange-timepiece': {
+      const hasEvoPsy = getAllPokemon(state, seat).some(
+        m => getCard(m.cardId).energyType === 'Psychic' && m.stack.length > 1
+      );
+      if (!hasEvoPsy) return { ok: false, reason: 'No evolved Psychic Pokémon in play to devolve.' };
+      break;
+    }
+    case 'salvatore': {
+      if (p.deck.length === 0) return { ok: false, reason: 'Your deck is empty.' };
+      break;
+    }
     default:
       break;
   }
@@ -609,6 +704,27 @@ export function whyNotRetreat(state: GameState, seat: Seat): string | null {
   return null;
 }
 
+export function canUseStadium(state: GameState, seat: Seat): boolean {
+  if (state.winner !== null || state.pending !== null || state.phase !== 'main' || state.activeSeat !== seat) {
+    return false;
+  }
+  const p = state.players[seat];
+  if (p.usedStadiumThisTurn) return false;
+  const stId = getStadiumEffectId(state);
+  if (stId === 'academy-at-night') {
+    return p.hand.length > 0;
+  }
+  if (stId === 'grand-tree') {
+    if (p.deck.length === 0) return false;
+    const isPlayerFirstTurn = state.turn === 1 || (state.turn === 2 && state.startingSeat !== seat);
+    if (isPlayerFirstTurn) return false;
+    return getAllPokemon(state, seat).some(
+      m => getCard(m.cardId).stage === 'Basic' && m.playedTurn < state.turn
+    );
+  }
+  return false;
+}
+
 export function whyNotAttack(
   state: GameState,
   seat: Seat,
@@ -635,8 +751,18 @@ export function whyNotAttack(
   ) {
     return `Cannot use ${atk.name} this turn.`;
   }
-  if (!canPayEnergyCost(state, seat, p.active, atk.cost)) {
-    return `Needs ${atk.cost.join(' ')} Energy.`;
+  // Kyurem Plasma Bane: Trifrost costs [C] if opponent has any Colress card in discard
+  let effectiveCost = atk.cost;
+  if (
+    atk.id === 'trifrost' &&
+    def.abilities?.some(a => a.id === 'plasma-bane') &&
+    isAbilityActive(state, seat, p.active, 'plasma-bane') &&
+    state.players[otherSeat(seat)].discard.some(c => getCard(c.cardId).name.includes('Colress'))
+  ) {
+    effectiveCost = ['C'];
+  }
+  if (!canPayEnergyCost(state, seat, p.active, effectiveCost)) {
+    return `Needs ${effectiveCost.join(' ')} Energy.`;
   }
   if (atk.id === 'night-joker') {
     const hasCopyableBenchN = getBenchedPokemon(state, seat).some(m => {

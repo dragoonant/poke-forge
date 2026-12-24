@@ -28,6 +28,7 @@ export type CardTag =
   | 'ns'
   | 'cynthias'
   | 'ethans'
+  | 'lillies'
   | 'team-rocket';
 
 export interface AbilityDef {
@@ -176,6 +177,7 @@ export interface PlayerState {
   attachedEnergyThisTurn: boolean;
   playedSupporterThisTurn: boolean;
   playedStadiumThisTurn: boolean;
+  usedStadiumThisTurn: boolean;
   retreatedThisTurn: boolean;
   usedGlobalAbilityTags: string[];
   /** Tracking Festival Lead double attack */
@@ -334,6 +336,7 @@ export type PlayerAction =
   | { type: 'PLAY_ITEM'; seat: Seat; cardUid: string }
   | { type: 'PLAY_SUPPORTER'; seat: Seat; cardUid: string }
   | { type: 'PLAY_STADIUM'; seat: Seat; cardUid: string }
+  | { type: 'USE_STADIUM'; seat: Seat }
   | { type: 'ATTACH_TOOL'; seat: Seat; cardUid: string; targetUid: string }
   | { type: 'USE_ABILITY'; seat: Seat; pokemonUid: string; abilityIndex: number; fromHandCardUid?: string }
   | { type: 'RETREAT'; seat: Seat; benchUid: string }

@@ -504,6 +504,18 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               );
             })}
 
+          {/* Activated Stadium button (Grand Tree, Academy at Night) */}
+          {myActions.some(a => a.type === 'USE_STADIUM') && pv.stadium && (
+            <button
+              type="button"
+              className="pf-btn pf-btn-sm pf-btn-primary"
+              disabled={!isMyMain}
+              onClick={() => onAction({ type: 'USE_STADIUM', seat: humanSeat })}
+            >
+              🏟️ Use {getCard(pv.stadium.card.cardId).name}
+            </button>
+          )}
+
           {/* Activated Abilities quick buttons */}
           {usableBoardAbilities.map((abAct, idx) => {
             const loc = query.findPokemon(state, abAct.pokemonUid);

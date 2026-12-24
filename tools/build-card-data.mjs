@@ -9,10 +9,12 @@ const ACE_SPECS = new Set([
   'Scoop Up Cyclone',
   'Precious Trolley',
   "Hero's Cape",
+  'Grand Tree',
+  'Prime Catcher',
 ]);
 
-const TERA_CARDS = new Set(['Dragapult ex', 'Teal Mask Ogerpon ex']);
-const FUTURE_CARDS = new Set(['Iron Thorns ex']);
+const TERA_CARDS = new Set(['Dragapult ex', 'Teal Mask Ogerpon ex', 'Greninja ex', 'Wellspring Mask Ogerpon ex']);
+const FUTURE_CARDS = new Set(['Iron Thorns ex', 'Iron Leaves ex']);
 
 const TRAINER_SUMMARIES = {
   "Lillie's Determination": { id: 'lillies-determination', summary: 'Shuffle hand into deck, then draw 6 cards (8 if you have exactly 6 Prizes left).' },
@@ -70,6 +72,20 @@ const TRAINER_SUMMARIES = {
   'Blowtorch': { id: 'blowtorch', summary: "Discard a Basic Fire Energy from hand to discard opponent's Tool, Special Energy, or Stadium in play." },
   "Hero's Cape": { id: 'heros-cape', summary: 'ACE SPEC Tool: attached Pokémon gets +100 max HP.' },
   'Legendary Pyroduct': { id: 'legendary-pyroduct', summary: 'Stadium: Evolution Pokémon in play have no Abilities.' },
+  "AZ's Tranquility": { id: 'azs-tranquility', summary: 'Switch your Active with a Benched Pokémon; if a Pokémon ex moved to Bench, heal 80 from it.' },
+  "Colress's Tenacity": { id: 'colresss-tenacity', summary: 'Search deck for 1 Stadium and 1 Energy card into hand.' },
+  'Salvatore': { id: 'salvatore', summary: 'Search deck for an Evolution with no Abilities and evolve 1 of your Pokémon (even on turn played).' },
+  'Grand Tree': { id: 'grand-tree', summary: 'ACE SPEC Stadium: once per turn, evolve a Basic to Stage 1 from deck, then optionally to Stage 2 from deck.' },
+  "Ciphermaniac's Codebreaking": { id: 'ciphermaniacs-codebreaking', summary: 'Search deck for 2 cards, shuffle deck, and put them on top of deck in order.' },
+  'Wondrous Patch': { id: 'wondrous-patch', summary: 'Attach 1 Basic Psychic Energy from discard to a Benched Psychic Pokémon.' },
+  'Powerglass': { id: 'powerglass', summary: 'Tool: at end of turn after attacking, if attached Pokémon is Active, attach 1 Basic Energy from discard to it.' },
+  'Academy at Night': { id: 'academy-at-night', summary: 'Stadium: once per turn, put 1 card from your hand onto the top of your deck.' },
+  'Glass Trumpet': { id: 'glass-trumpet', summary: 'Only if you have a Tera Pokémon in play: attach 1 Basic Energy from discard to up to 2 Benched Colorless Pokémon.' },
+  "Lillie's Pearl": { id: 'lillies-pearl', summary: "Tool: if attached Lillie's Pokémon is KO'd by opponent attack damage, they take 1 fewer Prize." },
+  'Area Zero Underdepths': { id: 'area-zero-underdepths', summary: 'Stadium: players with a Tera Pokémon in play may have up to 8 Benched Pokémon.' },
+  'Gwynn': { id: 'gwynn', summary: 'Discard up to 2 non-Rule-Box Pokémon from hand; draw 3 cards for each card discarded.' },
+  'Strange Timepiece': { id: 'strange-timepiece', summary: 'Devolve 1 of your evolved Psychic Pokémon by returning Evolution card(s) to hand.' },
+  'Prime Catcher': { id: 'prime-catcher', summary: "ACE SPEC. Switch 1 of opponent's Benched Pokémon to Active, then switch your Active with Bench." },
 };
 
 const ABILITY_MAP = {
@@ -105,6 +121,15 @@ const ABILITY_MAP = {
   'Golden Flame': { id: 'golden-flame', trigger: 'activated', summary: "Once per turn, attach up to 2 Basic Fire Energy from hand to 1 Benched Ethan's Pokémon." },
   'Skyliner': { id: 'skyliner', trigger: 'passive', summary: 'Your Basic Pokémon in play have 0 Retreat Cost.' },
   'Initialization': { id: 'initialization', trigger: 'passive', summary: 'While Active, non-Future Rule-Box Pokémon in play have no Abilities.' },
+  'Cursed Blast': { id: 'cursed-blast', trigger: 'activated', summary: "Place 5 (Dusclops) or 13 (Dusknoir) damage counters on 1 opponent's Pokémon, then this Pokémon is Knocked Out." },
+  'Plasma Bane': { id: 'plasma-bane', trigger: 'passive', summary: "If opponent has any Colress card in discard, Trifrost costs only 1 Colorless Energy." },
+  'Durable Body': { id: 'durable-body', trigger: 'passive', summary: 'If Knocked Out by attack damage, flip a coin; heads leaves this Pokémon at 10 HP.' },
+  'Fairy Zone': { id: 'fairy-zone', trigger: 'passive', summary: "Opponent's Dragon Pokémon in play are Weak to Psychic (×2)." },
+  'Memory Helix': { id: 'memory-helix', trigger: 'activated', summary: 'Use an affordable attack of any of your Benched Pokémon (ends your turn).' },
+  'Rapid Vernier': { id: 'rapid-vernier', trigger: 'on-bench-from-hand', summary: 'When benched from hand, may switch to Active and move any Energy from other Pokémon to this Pokémon.' },
+  'Snow Sink': { id: 'snow-sink', trigger: 'on-bench-from-hand', summary: 'When benched from hand, you may discard a Stadium in play.' },
+  'Teleporter': { id: 'teleporter', trigger: 'activated', summary: 'Once per turn while Active, shuffle this Pokémon and attached cards into your deck.' },
+  'Psychic Draw': { id: 'psychic-draw', trigger: 'on-evolve-from-hand', summary: 'When played from hand to evolve, draw 2 cards (Kadabra) or 3 cards (Alakazam).' },
 };
 
 function slugify(s) {
@@ -162,6 +187,33 @@ const ATTACK_SUMMARY_OVERRIDES = {
   'shining-feathers': { summary: 'Deals 160; heal 50 damage from each of your Pokémon.' },
   'eon-blade': { summary: 'Deals 200; this Pokémon cannot attack on your next turn.' },
   'volt-cyclone': { summary: 'Deals 140; move 1 Energy from this Pokémon to 1 of your Benched Pokémon.' },
+  'collect': { summary: 'Draw 1 card.' },
+  'summoning-jutsu': { summary: 'Search deck for up to 3 Pokémon into hand.' },
+  'shinobi-blade': { summary: 'Deals 170; you may search deck for 1 card into hand.' },
+  'mirage-barrage': { summary: "Discard 2 Energy from self; deal 120 damage to 2 of opponent's Pokémon." },
+  'come-and-get-you': { summary: 'Put up to 3 Duskull from discard onto your Bench.' },
+  'shadow-bind': { summary: "Deals 150; defending Pokémon can't retreat on opponent's next turn." },
+  'resentful-refrain': { summary: "Deals 50 × each card in opponent's hand." },
+  'absolute-snow': { summary: "Deals 150; opponent's Active becomes Asleep." },
+  'jetting-blow': { summary: "Deals 120 to Active and 50 to 1 of opponent's Benched Pokémon." },
+  'nebula-beam': { summary: 'Deals 210; ignores Weakness, Resistance, and defender effects.', ignoreWeakness: true, ignoreResistance: true, ignoreDefenderEffects: true },
+  'dangle-tail': { summary: 'Return 1 Pokémon from your discard pile to hand.' },
+  'seek-inspiration': { summary: 'Discard top card of deck; if non-Rule-Box Pokémon, copy and use 1 of its attacks.' },
+  'trifrost': { summary: "Discard all Energy from self; deal 110 damage to up to 3 of opponent's Pokémon." },
+  'ghostly-blow': { summary: "Deals 100 and places 5 damage counters on 1 of opponent's Benched Pokémon." },
+  'hazardous-tail': { summary: "Deals 100, takes 70 self-damage; opponent's Active is Paralyzed and Poisoned." },
+  'full-moon-rondo': { summary: 'Deals 20 + 20 for each Benched Pokémon on both sides.' },
+  'thunder-raid': { summary: "Discard all Energy from self; deal 210 damage to 1 of opponent's Benched Pokémon ex." },
+  'teleportation-burst': { summary: 'Deals 30; you may switch this Pokémon with 1 of your Benched Pokémon.' },
+  'prism-edge': { summary: 'Deals 180; this Pokémon cannot attack on your next turn.' },
+  'coordinated-throwing': { summary: 'Deals 20 × each of your Basic Pokémon in play.' },
+  'icicle-loop': { summary: 'Deals 120; return 1 Energy attached to this Pokémon to your hand.' },
+  'sob': { summary: "Deals 20; defending Pokémon can't retreat on opponent's next turn." },
+  'torrential-pump': { summary: "Deals 100; may shuffle 3 Energy from self to deck to also deal 120 to 1 opponent's Bench." },
+  'burst-roar': { summary: 'Discard your hand and draw 6 cards.' },
+  'bellowing-thunder': { summary: 'Discard any number of Basic Energy from your Pokémon; deals 70 × cards discarded.' },
+  'teleportation-attack': { summary: 'Deals 10; switch this Pokémon with 1 of your Benched Pokémon.' },
+  'powerful-hand': { summary: "Places 2 damage counters on opponent's Active for each card in your hand." },
 };
 
 function mapSymbol(s) {
@@ -191,6 +243,7 @@ function getTags(name) {
   if (name.startsWith("N's ")) tags.push('ns');
   if (name.startsWith("Cynthia's ")) tags.push('cynthias');
   if (name.startsWith("Ethan's ")) tags.push('ethans');
+  if (name.startsWith("Lillie's ")) tags.push('lillies');
   if (name.includes('Team Rocket')) tags.push('team-rocket');
   return tags;
 }
@@ -200,13 +253,18 @@ for (const c of raw.cards) {
   const tags = getTags(c.name);
   if (c.typeText.startsWith('Energy')) {
     const isBasic = c.typeText.includes('Basic');
-    const provides = isBasic ? c.name.replace(' Energy', '') : (c.name === 'Rocky Fighting Energy' ? 'Fighting' : 'Colorless');
+    const SPECIAL_ENERGY_META = {
+      'Rocky Fighting Energy': { provides: 'Fighting', summary: 'Provides 1 Fighting Energy. Prevents effects of opponent attacks done to attached Fighting Pokémon (not damage).' },
+      'Neo Upper Energy': { provides: 'Colorless', summary: 'ACE SPEC. Provides 1 Colorless Energy, or 2 Energy of any type when attached to a Stage 2 Pokémon.' },
+      'Ignition Energy': { provides: 'Colorless', summary: 'Provides 1 Colorless (or 3 Colorless on an Evolution Pokémon). Discarded at end of your turn.' },
+      'Bubbly Water Energy': { provides: 'Water', summary: 'Provides 1 Water Energy. Attached Water Pokémon recovers from and is immune to Special Conditions.' },
+      'Telepathic Psychic Energy': { provides: 'Psychic', summary: 'Provides 1 Psychic Energy. When attached from hand to a Psychic Pokémon, bench up to 2 Basic Psychic Pokémon from deck.' },
+      'Boomerang Energy': { provides: 'Colorless', summary: 'Provides 1 Colorless Energy. Reattaches from discard if discarded by an attack effect of the attached Pokémon.' },
+    };
+    const spec = SPECIAL_ENERGY_META[c.name];
+    const provides = isBasic ? c.name.replace(' Energy', '') : (spec ? spec.provides : 'Colorless');
     const specialEnergyId = isBasic ? undefined : slugify(c.name);
-    const summary = isBasic
-      ? `Provides 1 ${provides} Energy.`
-      : c.name === 'Rocky Fighting Energy'
-        ? 'Provides 1 Fighting Energy. Prevents effects of opponent attacks done to attached Fighting Pokémon (not damage).'
-        : 'ACE SPEC. Provides 1 Colorless Energy, or 2 Energy of any type when attached to a Stage 2 Pokémon.';
+    const summary = isBasic ? `Provides 1 ${provides} Energy.` : (spec ? spec.summary : 'Special Energy.');
     cardDefs.push({
       id: c.key,
       set: c.set,
@@ -320,6 +378,10 @@ const DECK_META = {
   'deck-354.html': { id: 'mega-sharpedo-ex', name: 'Mega Sharpedo ex', archetype: 'Darkness Frenzy', primaryType: 'Darkness', featuredCardId: 'PFL-61', description: 'Toxtricity Sinister Surge powers up Mega Sharpedo ex with damage counters so Hungry Jaws swings for 270 on turn 2.' },
   'deck-352.html': { id: 'hydrapple-ex', name: 'Hydrapple ex', archetype: 'Grass Ramp', primaryType: 'Grass', featuredCardId: 'SCR-14', description: 'Meganium Wild Growth doubles every Basic Grass Energy so Hydrapple ex Syrup Storm scales to one-shot anything.' },
   'deck-376.html': { id: 'mega-excadrill-ex', name: 'Mega Excadrill ex', archetype: 'Metal Overdrive', primaryType: 'Metal', featuredCardId: 'PBL-65', description: 'Metang Metal Maker floods the board with Metal Energy so Mega Excadrill ex fires 330-damage Maximum Drilling.' },
+  'deck-350.html': { id: 'alakazam-dusknoir', name: 'Alakazam Dusknoir', archetype: 'Hand-Size & Cursed Blast', primaryType: 'Psychic', featuredCardId: 'MEG-56', description: 'Alakazam Psychic Draw builds huge hands for Powerful Hand damage counters backed by Dusknoir Cursed Blast bursts.' },
+  'deck-287.html': { id: 'greninja-ex', name: 'Greninja ex', archetype: 'Tera Snipe & Mega Water', primaryType: 'Water', featuredCardId: 'TWM-106', description: 'Tera Greninja ex pairs Shinobi Blade tutoring and Mirage Barrage double-snipe with Mega Starmie ex and Grand Tree.' },
+  'deck-322.html': { id: 'slowking-toolbox', name: 'Slowking Toolbox', archetype: 'Seek Inspiration Combo', primaryType: 'Psychic', featuredCardId: 'SCR-58', description: 'Academy at Night and Ciphermaniac stack Kyurem, Annihilape, and Zeraora on top of deck for Slowking Seek Inspiration.' },
+  'deck-339.html': { id: 'basic-box', name: 'Basic Box', archetype: 'Tera & Raging Bolt Aggro', primaryType: 'Dragon', featuredCardId: 'TEF-123', description: 'Area Zero Underdepths 8-slot Bench fuels Raging Bolt ex, Wellspring Mask Ogerpon ex, and Iron Leaves ex beatdowns.' },
 };
 
 const deckDefs = raw.decks.map(d => {

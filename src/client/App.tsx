@@ -332,7 +332,7 @@ export const App: React.FC = () => {
         <div className="pf-screen" data-testid="title-screen">
           <div className="pf-screen-inner">
             <div className="pf-hero">
-              <div className="pf-stadium-crest">Standard 2026 Championship Arena · 10 Meta Decks · 128 Cards</div>
+              <div className="pf-stadium-crest">Standard 2026 Championship Arena · 14 Meta Decks · 174 Cards</div>
               <h1 className="pf-title-wordmark">POKE FORGE</h1>
               <p className="pf-subtitle">
                 Full Current Standard 60-card, 6-Prize Pokémon TCG arena featuring Mega Evolution ex, Tera, ACE SPEC,
@@ -394,7 +394,7 @@ export const App: React.FC = () => {
                 <div className="pf-mode-card">
                   <h3>Quick Duel</h3>
                   <p>
-                    Pick from 10 live Standard tournament archetypes or your own custom builds and duel Easy, Normal, or Hard AI.
+                    Pick from 14 live Standard tournament archetypes or your own custom builds and duel Easy, Normal, or Hard AI.
                   </p>
                   <button type="button" className="pf-btn pf-btn-primary" data-testid="open-quick-duel" onClick={() => setScreen('quick-setup')}>
                     Play Quick Duel
@@ -414,7 +414,7 @@ export const App: React.FC = () => {
                 <div className="pf-mode-card">
                   <h3>Deck Builder</h3>
                   <p>
-                    Browse all 128 Standard cards, remix any meta list, enforce 60-card &amp; ACE SPEC rules, and save custom decks.
+                    Browse all 174 Standard cards, remix any meta list, enforce 60-card &amp; ACE SPEC rules, and save custom decks.
                   </p>
                   <button type="button" className="pf-btn" data-testid="open-deck-builder" onClick={() => setScreen('deck-builder')}>
                     Open Deck Builder ({customDecks.length} saved)

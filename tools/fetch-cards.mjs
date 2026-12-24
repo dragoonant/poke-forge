@@ -12,6 +12,10 @@ const SELECTED_FILES = [
   'deck-354.html', // 8. Mega Sharpedo ex (Sharpedo Toxtricity)
   'deck-352.html', // 9. Hydrapple ex
   'deck-376.html', // 10. Mega Excadrill ex
+  'deck-350.html', // 11. Alakazam Dusknoir
+  'deck-287.html', // 12. Greninja ex
+  'deck-322.html', // 13. Slowking
+  'deck-339.html', // 14. Basic Box
 ];
 
 const parsed = JSON.parse(fs.readFileSync('docs/sources/parsed-decks.json', 'utf8'));

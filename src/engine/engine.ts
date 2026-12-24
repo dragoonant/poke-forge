@@ -7,6 +7,7 @@ import {
   createPokemonInPlay,
   drawCards,
   emit,
+  enforceBenchLimits,
   placeDamageCounters,
   removeFromHand,
   runPokemonCheckup,
@@ -19,6 +20,7 @@ import {
   executeAttack,
   resolveContinuation,
   runActivatedAbility,
+  runUseStadium,
   startTrainerEffect,
   triggerOnBenchFromHand,
   triggerOnEvolveFromHand,
@@ -26,14 +28,17 @@ import {
 import {
   canEvolveTarget,
   canPlayTrainerNow,
+  canUseStadium,
   countTotalEnergyUnits,
   effectiveRetreatCost,
   findPokemon,
   firstOpenBenchSlot,
+  getActiveToolId,
   getAllPokemon,
   getBenchedPokemon,
   hasActiveAbilityOnBoard,
   hasOpenBenchSlot,
+  maxBenchSize,
   otherSeat,
   whyNotAttack,
   whyNotRetreat,
@@ -84,6 +89,7 @@ function createPlayerState(
     attachedEnergyThisTurn: false,
     playedSupporterThisTurn: false,
     playedStadiumThisTurn: false,
+    usedStadiumThisTurn: false,
     retreatedThisTurn: false,
     usedGlobalAbilityTags: [],
     attackedCountThisTurn: 0,
@@ -233,6 +239,7 @@ function startTurn(state: GameState, seat: Seat): void {
   p.attachedEnergyThisTurn = false;
   p.playedSupporterThisTurn = false;
   p.playedStadiumThisTurn = false;
+  p.usedStadiumThisTurn = false;
   p.retreatedThisTurn = false;
   p.usedGlobalAbilityTags = [];
   p.attackedCountThisTurn = 0;
@@ -256,8 +263,33 @@ function finishTurnAfterAttackOrPass(state: GameState): void {
   if (state.pending !== null) return;
   if (advanceKoQueue(state)) return;
 
+  // Powerglass Tool: at end of turn after attacking, if Active has Powerglass, attach 1 Basic Energy from discard
+  const curP = state.players[state.activeSeat];
+  if (
+    curP.attackedCountThisTurn > 0 &&
+    curP.active &&
+    getActiveToolId(state, curP.active) === 'powerglass'
+  ) {
+    const basicIdx = curP.discard.findIndex(c => getCard(c.cardId).energySubtype === 'Basic');
+    if (basicIdx >= 0) {
+      const e = curP.discard.splice(basicIdx, 1)[0];
+      curP.active.energy.push(e);
+      emit(state, state.activeSeat, 'ATTACH_ENERGY', `Powerglass attached ${getCard(e.cardId).name} from discard to ${getCard(curP.active.cardId).name}.`);
+    }
+  }
+
+  // Ignition Energy: discard at end of your turn!
+  for (const mon of getAllPokemon(state, state.activeSeat)) {
+    const igns = mon.energy.filter(e => getCard(e.cardId).specialEnergyId === 'ignition-energy');
+    if (igns.length > 0) {
+      mon.energy = mon.energy.filter(e => getCard(e.cardId).specialEnergyId !== 'ignition-energy');
+      curP.discard.push(...igns);
+      emit(state, state.activeSeat, 'DISCARD', `Ignition Energy discarded from ${getCard(mon.cardId).name} at end of turn.`);
+    }
+  }
+
   // Clear current player's koLastOpponentTurn after their turn ends
-  state.players[state.activeSeat].koLastOpponentTurn = false;
+  curP.koLastOpponentTurn = false;
 
   // Pokémon Checkup between turns
   if (runPokemonCheckup(state)) {
@@ -499,6 +531,11 @@ export function legalActions(state: GameState, seat?: Seat): PlayerAction[] {
         actions.push({ type: 'USE_ABILITY', seat: s, pokemonUid: mon.uid, abilityIndex: idx });
       }
     });
+  }
+
+  // Activated Stadium (Grand Tree, Academy at Night)
+  if (canUseStadium(state, s)) {
+    actions.push({ type: 'USE_STADIUM', seat: s });
   }
 
   // Retreat
@@ -758,14 +795,17 @@ export function apply(prevState: GameState, action: PlayerAction): ApplyResult {
       if (!card) return fail('Card not in hand.');
       const def = getCard(card.cardId);
       if (def.supertype !== 'Pokemon' || def.stage !== 'Basic') return fail('Not a Basic Pokémon.');
+      const limit = maxBenchSize(state, s);
       let slot = action.slotIndex !== undefined ? action.slotIndex : firstOpenBenchSlot(state, s);
-      if (slot < 0 || slot >= 5 || p.bench[slot] !== null) {
+      if (slot < 0 || slot >= limit || p.bench[slot] !== null) {
         slot = firstOpenBenchSlot(state, s);
       }
       if (slot < 0) return fail('Your Bench is full.');
+      while (p.bench.length < limit) p.bench.push(null);
       removeFromHand(state, s, card.uid);
       const mon = createPokemonInPlay(card, state.turn);
       p.bench[slot] = mon;
+      enforceBenchLimits(state);
       emit(state, s, 'PLAY_BASIC', `${p.name} played ${def.name} onto the Bench.`, {
         cardId: card.cardId,
         uid: mon.uid,
@@ -817,6 +857,39 @@ export function apply(prevState: GameState, action: PlayerAction): ApplyResult {
         cardId: card.cardId,
         targetUid: loc.pokemon.uid,
       });
+      // Bubbly Water Energy cures all Special Conditions on Water Pokémon
+      if (def.specialEnergyId === 'bubbly-water-energy' && getCard(loc.pokemon.cardId).energyType === 'Water') {
+        loc.pokemon.conditions = [];
+      }
+      // Telepathic Psychic Energy: when attached from hand to a Psychic Pokémon, bench up to 2 Basic Psychic from deck
+      if (
+        def.specialEnergyId === 'telepathic-psychic-energy' &&
+        getCard(loc.pokemon.cardId).energyType === 'Psychic' &&
+        hasOpenBenchSlot(state, s) &&
+        p.deck.length > 0
+      ) {
+        const sorted = [...p.deck].sort((a, b) => getCard(a.cardId).name.localeCompare(getCard(b.cardId).name));
+        const validUids = sorted
+          .filter(c => {
+            const d = getCard(c.cardId);
+            return d.supertype === 'Pokemon' && d.stage === 'Basic' && d.energyType === 'Psychic';
+          })
+          .map(c => c.uid);
+        const openSlots = maxBenchSize(state, s) - getBenchedPokemon(state, s).length;
+        state.pending = {
+          kind: 'PICK_CARDS',
+          seat: s,
+          sourceCardId: card.cardId,
+          purpose: 'telepathic-psychic',
+          prompt: 'Telepathic Psychic Energy: Search deck for up to 2 Basic Psychic Pokémon onto your Bench.',
+          zone: 'deck',
+          cards: sorted,
+          validUids,
+          min: 0,
+          max: Math.min(2, openSlots, validUids.length),
+          continuation: { id: 'telepathic-psychic-bench', data: {} },
+        };
+      }
       break;
     }
     case 'ATTACH_TOOL': {
@@ -870,8 +943,14 @@ export function apply(prevState: GameState, action: PlayerAction): ApplyResult {
       state.stadium = { card, owner: s };
       p.playedStadiumThisTurn = true;
       emit(state, s, 'STADIUM_SET', `${p.name} played Stadium: ${def.name}.`, { cardId: card.cardId });
+      enforceBenchLimits(state);
       // Gravity Mountain / Jamming Tower can cause immediate state-based KO!
       checkKnockOuts(state, 'continue-main');
+      break;
+    }
+    case 'USE_STADIUM': {
+      if (!canUseStadium(state, s)) return fail('Stadium cannot be used right now.');
+      runUseStadium(state, s);
       break;
     }
     case 'USE_ABILITY': {
@@ -904,7 +983,16 @@ export function apply(prevState: GameState, action: PlayerAction): ApplyResult {
       if (!loc || loc.seat !== s) return fail('Pokémon not found.');
       if (!canActivateAbility(state, s, loc.pokemon, action.abilityIndex)) return fail('Ability cannot be used now.');
       runActivatedAbility(state, s, loc.pokemon, action.abilityIndex);
-      if (state.pending === null) checkKnockOuts(state, 'continue-main');
+      if (state.pending === null && state.afterPending === 'end-turn') {
+        state.afterPending = 'none';
+        if (!checkKnockOuts(state, 'end-turn')) {
+          finishTurnAfterAttackOrPass(state);
+        } else if (state.pending !== null) {
+          state.afterPending = 'end-turn';
+        }
+      } else if (state.pending === null) {
+        checkKnockOuts(state, 'continue-main');
+      }
       break;
     }
     case 'RETREAT': {

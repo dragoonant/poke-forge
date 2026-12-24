@@ -19,6 +19,7 @@ import {
 } from './combat';
 import {
   canEvolveTarget,
+  canPayEnergyCost,
   countEnergyOfTypes,
   countTotalEnergyUnits,
   findPokemon,
@@ -28,6 +29,7 @@ import {
   getStadiumEffectId,
   hasRuleBox,
   isAbilityActive,
+  maxBenchSize,
   otherSeat,
 } from './query';
 import { flipCoin, shuffleInPlace } from './rng';
@@ -764,6 +766,154 @@ export function startTrainerEffect(state: GameState, seat: Seat, card: CardInsta
       };
       break;
     }
+    case 'azs-tranquility': {
+      const myBench = getBenchedPokemon(state, seat);
+      state.pending = {
+        kind: 'PICK_POKEMON',
+        seat,
+        sourceCardId: card.cardId,
+        purpose: 'az-switch',
+        prompt: "AZ's Tranquility: Choose a Benched Pokémon to switch to Active (if ex moved to Bench, heal 80).",
+        targetSeat: seat,
+        validUids: myBench.map(b => b.uid),
+        min: 1,
+        max: 1,
+        continuation: { id: 'az-tranquility-apply', data: {} },
+      };
+      break;
+    }
+    case 'colresss-tenacity': {
+      openDeckSearch(
+        state,
+        seat,
+        card.cardId,
+        'colress-stadium',
+        "Colress's Tenacity (1/2): Search deck for up to 1 Stadium card.",
+        d => d.trainerSubtype === 'Stadium',
+        1,
+        { id: 'colress-step-2', data: { sourceCardId: card.cardId } }
+      );
+      break;
+    }
+    case 'salvatore': {
+      const myMons = getAllPokemon(state, seat);
+      const validNames = new Set(myMons.map(m => getCard(m.cardId).name));
+      openDeckSearch(
+        state,
+        seat,
+        card.cardId,
+        'salvatore-evo',
+        'Salvatore: Search deck for an Evolution Pokémon with NO Abilities that evolves from 1 of your Pokémon.',
+        d =>
+          d.supertype === 'Pokemon' &&
+          (d.stage === 'Stage1' || d.stage === 'Stage2') &&
+          (!d.abilities || d.abilities.length === 0) &&
+          Boolean(d.evolvesFrom && validNames.has(d.evolvesFrom)),
+        1,
+        { id: 'salvatore-target', data: { sourceCardId: card.cardId } }
+      );
+      break;
+    }
+    case 'ciphermaniacs-codebreaking': {
+      openDeckSearch(
+        state,
+        seat,
+        card.cardId,
+        'cipher-pick',
+        "Ciphermaniac's Codebreaking: Choose up to 2 cards from your deck to put on top after shuffling.",
+        () => true,
+        2,
+        { id: 'cipher-top-deck', data: {} }
+      );
+      break;
+    }
+    case 'wondrous-patch': {
+      const psyE = p.discard.filter(c => getCard(c.cardId).energySubtype === 'Basic' && getCard(c.cardId).provides === 'Psychic');
+      state.pending = {
+        kind: 'PICK_CARDS',
+        seat,
+        sourceCardId: card.cardId,
+        purpose: 'wondrous-patch-e',
+        prompt: 'Wondrous Patch: Choose 1 Basic Psychic Energy from discard to attach to a Benched Psychic Pokémon.',
+        zone: 'discard',
+        cards: [...p.discard],
+        validUids: psyE.map(c => c.uid),
+        min: 1,
+        max: 1,
+        continuation: { id: 'wondrous-patch-target', data: { sourceCardId: card.cardId } },
+      };
+      break;
+    }
+    case 'glass-trumpet': {
+      const basicE = p.discard.filter(c => getCard(c.cardId).energySubtype === 'Basic');
+      const colBench = getBenchedPokemon(state, seat).filter(m => getCard(m.cardId).energyType === 'Colorless');
+      state.pending = {
+        kind: 'PICK_CARDS',
+        seat,
+        sourceCardId: card.cardId,
+        purpose: 'glass-trumpet-e',
+        prompt: 'Glass Trumpet: Choose up to 2 Basic Energy from discard to attach to Benched Colorless Pokémon (1 each).',
+        zone: 'discard',
+        cards: [...p.discard],
+        validUids: basicE.map(c => c.uid),
+        min: 1,
+        max: Math.min(2, basicE.length, colBench.length),
+        continuation: { id: 'glass-trumpet-attach', data: { sourceCardId: card.cardId } },
+      };
+      break;
+    }
+    case 'gwynn': {
+      const nonRule = p.hand.filter(c => {
+        const d = getCard(c.cardId);
+        return d.supertype === 'Pokemon' && !hasRuleBox(d);
+      });
+      state.pending = {
+        kind: 'PICK_CARDS',
+        seat,
+        sourceCardId: card.cardId,
+        purpose: 'gwynn-discard',
+        prompt: 'Gwynn: Discard 1–2 non-Rule-Box Pokémon from hand; draw 3 cards for each discarded.',
+        zone: 'hand',
+        cards: [...p.hand],
+        validUids: nonRule.map(c => c.uid),
+        min: 1,
+        max: Math.min(2, nonRule.length),
+        continuation: { id: 'gwynn-draw', data: {} },
+      };
+      break;
+    }
+    case 'strange-timepiece': {
+      const evoPsy = getAllPokemon(state, seat).filter(m => getCard(m.cardId).energyType === 'Psychic' && m.stack.length > 1);
+      state.pending = {
+        kind: 'PICK_POKEMON',
+        seat,
+        sourceCardId: card.cardId,
+        purpose: 'timepiece-target',
+        prompt: 'Strange Timepiece: Choose an evolved Psychic Pokémon to devolve (returns top evolution card to hand).',
+        targetSeat: seat,
+        validUids: evoPsy.map(m => m.uid),
+        min: 1,
+        max: 1,
+        continuation: { id: 'timepiece-apply', data: {} },
+      };
+      break;
+    }
+    case 'prime-catcher': {
+      const oppBench = getBenchedPokemon(state, oppSeat);
+      state.pending = {
+        kind: 'PICK_POKEMON',
+        seat,
+        sourceCardId: card.cardId,
+        purpose: 'prime-catcher-opp',
+        prompt: "Prime Catcher (1/2): Switch 1 of opponent's Benched Pokémon to Active.",
+        targetSeat: oppSeat,
+        validUids: oppBench.map(b => b.uid),
+        min: 1,
+        max: 1,
+        continuation: { id: 'prime-catcher-step-2', data: { sourceCardId: card.cardId } },
+      };
+      break;
+    }
     default:
       break;
   }
@@ -835,6 +985,20 @@ export function canActivateAbility(
       const hasFire = p.hand.some(c => getCard(c.cardId).energySubtype === 'Basic' && getCard(c.cardId).provides === 'Fire');
       const hasBenchEthan = getBenchedPokemon(state, seat).some(b => getCard(b.cardId).tags.includes('ethans'));
       return hasFire && hasBenchEthan;
+    }
+    case 'cursed-blast': {
+      return getAllPokemon(state, otherSeat(seat)).length > 0;
+    }
+    case 'teleporter': {
+      return p.active?.uid === pokemon.uid && getBenchedPokemon(state, seat).length > 0;
+    }
+    case 'memory-helix': {
+      if (state.turn === 1) return false;
+      if (p.active?.uid !== pokemon.uid) return false;
+      if (pokemon.conditions.includes('Asleep') || pokemon.conditions.includes('Paralyzed')) return false;
+      return getBenchedPokemon(state, seat).some(b =>
+        (getCard(b.cardId).attacks || []).some(atk => canPayEnergyCost(state, seat, pokemon, atk.cost))
+      );
     }
     default:
       return false;
@@ -1138,6 +1302,66 @@ export function runActivatedAbility(
       };
       break;
     }
+    case 'cursed-blast': {
+      const counters = def.name === 'Dusknoir' ? 13 : 5;
+      const oppMons = getAllPokemon(state, oppSeat);
+      state.pending = {
+        kind: 'PICK_POKEMON',
+        seat,
+        sourceCardId: pokemon.cardId,
+        purpose: 'cursed-blast-target',
+        prompt: `${def.name} — Cursed Blast: Choose 1 opponent's Pokémon to place ${counters} damage counters on (this Pokémon is Knocked Out).`,
+        targetSeat: oppSeat,
+        validUids: oppMons.map(m => m.uid),
+        min: 1,
+        max: 1,
+        continuation: { id: 'cursed-blast-apply', data: { selfUid: pokemon.uid, counters } },
+      };
+      break;
+    }
+    case 'teleporter': {
+      const bench = getBenchedPokemon(state, seat);
+      removePokemonFromBoard(state, seat, pokemon.uid);
+      p.deck.push(...refreshHiddenUids(state, collectPokemonCards(pokemon)));
+      shuffleDeck(state, seat);
+      if (bench.length > 0) {
+        state.pending = {
+          kind: 'CHOOSE_NEW_ACTIVE',
+          seat,
+          prompt: 'Teleporter: Choose a Benched Pokémon to move to the Active Spot.',
+          validBenchUids: bench.map(b => b.uid),
+          afterStep: 'continue-main',
+        };
+      }
+      break;
+    }
+    case 'memory-helix': {
+      const options: { id: string; label: string; detail?: string }[] = [];
+      for (const b of getBenchedPokemon(state, seat)) {
+        const bd = getCard(b.cardId);
+        (bd.attacks || []).forEach((ba, idx) => {
+          if (canPayEnergyCost(state, seat, pokemon, ba.cost)) {
+            options.push({
+              id: `${b.uid}::${idx}`,
+              label: `${bd.name}: ${ba.name} (${ba.baseDamage}${ba.damageModifier || ''})`,
+              detail: ba.summary,
+            });
+          }
+        });
+      }
+      if (options.length > 0) {
+        state.pending = {
+          kind: 'PICK_OPTION',
+          seat,
+          sourceCardId: pokemon.cardId,
+          purpose: 'memory-helix',
+          prompt: 'Mew ex — Memory Helix: Choose a Benched Pokémon attack to use (ends your turn).',
+          options,
+          continuation: { id: 'memory-helix-exec', data: { attackerUid: pokemon.uid } },
+        };
+      }
+      break;
+    }
     default:
       void oppSeat;
       break;
@@ -1186,6 +1410,45 @@ export function triggerOnBenchFromHand(state: GameState, seat: Seat, mon: Pokemo
       ],
       continuation: { id: 'rulers-roar-choice', data: { sourceCardId: mon.cardId, targetUid: mon.uid } },
     };
+    return;
+  }
+
+  if (
+    def.abilities?.some(a => a.id === 'rapid-vernier') &&
+    isAbilityActive(state, seat, mon, 'rapid-vernier')
+  ) {
+    state.pending = {
+      kind: 'PICK_OPTION',
+      seat,
+      sourceCardId: mon.cardId,
+      purpose: 'rapid-vernier-confirm',
+      prompt: 'Iron Leaves ex — Rapid Vernier: Switch Iron Leaves ex to Active and move Energy from other Pokémon to it?',
+      options: [
+        { id: 'yes', label: 'Use Rapid Vernier', detail: 'Switch to Active and optionally pull Energy onto Iron Leaves ex.' },
+        { id: 'no', label: 'Decline', detail: 'Stay on Bench.' },
+      ],
+      continuation: { id: 'rapid-vernier-choice', data: { targetUid: mon.uid } },
+    };
+    return;
+  }
+
+  if (
+    def.abilities?.some(a => a.id === 'snow-sink') &&
+    isAbilityActive(state, seat, mon, 'snow-sink') &&
+    state.stadium !== null
+  ) {
+    state.pending = {
+      kind: 'PICK_OPTION',
+      seat,
+      sourceCardId: mon.cardId,
+      purpose: 'snow-sink-confirm',
+      prompt: `Chien-Pao — Snow Sink: Discard Stadium ${getCard(state.stadium.card.cardId).name}?`,
+      options: [
+        { id: 'yes', label: 'Discard Stadium', detail: `Remove ${getCard(state.stadium.card.cardId).name} from play.` },
+        { id: 'no', label: 'Keep Stadium', detail: 'Leave current Stadium in play.' },
+      ],
+      continuation: { id: 'snow-sink-choice', data: {} },
+    };
   }
 }
 
@@ -1210,6 +1473,69 @@ export function triggerOnEvolveFromHand(state: GameState, seat: Seat, mon: Pokem
         { id: 'no', label: 'Decline', detail: 'Keep opponent Active as-is.' },
       ],
       continuation: { id: 'heave-ho-choice', data: { sourceCardId: mon.cardId } },
+    };
+    return;
+  }
+
+  if (
+    def.abilities?.some(a => a.id === 'psychic-draw') &&
+    isAbilityActive(state, seat, mon, 'psychic-draw') &&
+    state.players[seat].deck.length > 0
+  ) {
+    const count = def.name === 'Alakazam' ? 3 : 2;
+    state.pending = {
+      kind: 'PICK_OPTION',
+      seat,
+      sourceCardId: mon.cardId,
+      purpose: 'psychic-draw-confirm',
+      prompt: `${def.name} — Psychic Draw: Draw ${count} cards?`,
+      options: [
+        { id: 'yes', label: `Draw ${count} Cards`, detail: 'Use Psychic Draw Ability.' },
+        { id: 'no', label: 'Decline', detail: 'Do not draw.' },
+      ],
+      continuation: { id: 'psychic-draw-choice', data: { count } },
+    };
+  }
+}
+
+export function runUseStadium(state: GameState, seat: Seat): void {
+  const p = state.players[seat];
+  const stId = getStadiumEffectId(state);
+  if (!state.stadium || !stId) return;
+  p.usedStadiumThisTurn = true;
+  emit(state, seat, 'ABILITY', `${p.name} used Stadium ${getCard(state.stadium.card.cardId).name}.`, {
+    cardId: state.stadium.card.cardId,
+  });
+
+  if (stId === 'academy-at-night') {
+    state.pending = {
+      kind: 'PICK_CARDS',
+      seat,
+      sourceCardId: state.stadium.card.cardId,
+      purpose: 'academy-top-deck',
+      prompt: 'Academy at Night: Choose 1 card from your hand to place on top of your deck.',
+      zone: 'hand',
+      cards: [...p.hand],
+      validUids: p.hand.map(c => c.uid),
+      min: 1,
+      max: 1,
+      continuation: { id: 'academy-place-top', data: {} },
+    };
+  } else if (stId === 'grand-tree') {
+    const basics = getAllPokemon(state, seat).filter(
+      m => getCard(m.cardId).stage === 'Basic' && m.playedTurn < state.turn
+    );
+    state.pending = {
+      kind: 'PICK_POKEMON',
+      seat,
+      sourceCardId: state.stadium.card.cardId,
+      purpose: 'grand-tree-basic',
+      prompt: 'Grand Tree: Choose a Basic Pokémon in play to evolve through Stage 1 (and optionally Stage 2) from deck.',
+      targetSeat: seat,
+      validUids: basics.map(m => m.uid),
+      min: 1,
+      max: 1,
+      continuation: { id: 'grand-tree-s1', data: { sourceCardId: state.stadium.card.cardId } },
     };
   }
 }
@@ -1271,6 +1597,143 @@ export function executeAttack(
         prompt: "Night Joker: Choose an attack from 1 of your Benched N's Pokémon to use.",
         options,
         continuation: { id: 'night-joker-exec', data: { attackerUid: attacker.uid } },
+      };
+      return;
+    }
+    return;
+  }
+
+  // Seek Inspiration (Slowking): discard top card of deck; if non-Rule-Box Pokémon, pick 1 of its attacks and execute!
+  if (atk.id === 'seek-inspiration') {
+    if (p.deck.length === 0) return;
+    const top = p.deck.shift()!;
+    p.discard.push(top);
+    const td = getCard(top.cardId);
+    emit(state, seat, 'DISCARD', `Seek Inspiration discarded ${td.name} from top of deck.`);
+    if (td.supertype === 'Pokemon' && !hasRuleBox(td) && (td.attacks || []).length > 0) {
+      const options = (td.attacks || [])
+        .filter(a => a.id !== 'seek-inspiration')
+        .map((a, idx) => ({
+          id: `${top.cardId}::${idx}`,
+          label: `${td.name}: ${a.name} (${a.baseDamage}${a.damageModifier || ''})`,
+          detail: a.summary,
+        }));
+      if (options.length > 0) {
+        state.pending = {
+          kind: 'PICK_OPTION',
+          seat,
+          sourceCardId: attacker.cardId,
+          purpose: 'seek-inspiration',
+          prompt: `Seek Inspiration revealed ${td.name}! Choose 1 of its attacks to use.`,
+          options,
+          continuation: { id: 'seek-inspiration-exec', data: { attackerUid: attacker.uid } },
+        };
+        return;
+      }
+    }
+    return;
+  }
+
+  // Mirage Barrage (Greninja ex): discard 2 Energy from self; deal 120 to up to 2 opponent Pokémon
+  if (atk.id === 'mirage-barrage') {
+    const discardedBoomerangs: CardInstance[] = [];
+    for (let i = 0; i < 2 && attacker.energy.length > 0; i++) {
+      const e = attacker.energy.pop()!;
+      if (getCard(e.cardId).specialEnergyId === 'boomerang-energy') discardedBoomerangs.push(e);
+      else p.discard.push(e);
+    }
+    attacker.energy.push(...discardedBoomerangs);
+    const oppMons = getAllPokemon(state, oppSeat);
+    if (oppMons.length > 0) {
+      state.pending = {
+        kind: 'PICK_POKEMON',
+        seat,
+        sourceCardId: attacker.cardId,
+        purpose: 'mirage-barrage',
+        prompt: "Mirage Barrage: Choose up to 2 of opponent's Pokémon to deal 120 damage each.",
+        targetSeat: oppSeat,
+        validUids: oppMons.map(m => m.uid),
+        min: Math.min(2, oppMons.length),
+        max: Math.min(2, oppMons.length),
+        continuation: { id: 'multi-snipe-apply', data: { attackerUid: attacker.uid, dmg: 120, attackName: 'Mirage Barrage' } },
+      };
+      return;
+    }
+    return;
+  }
+
+  // Trifrost (Kyurem): discard all Energy from self; deal 110 to up to 3 opponent Pokémon
+  if (atk.id === 'trifrost') {
+    const boomerangs = attacker.energy.filter(e => getCard(e.cardId).specialEnergyId === 'boomerang-energy');
+    const nonBoom = attacker.energy.filter(e => getCard(e.cardId).specialEnergyId !== 'boomerang-energy');
+    p.discard.push(...nonBoom);
+    attacker.energy = boomerangs;
+    const oppMons = getAllPokemon(state, oppSeat);
+    if (oppMons.length > 0) {
+      state.pending = {
+        kind: 'PICK_POKEMON',
+        seat,
+        sourceCardId: attacker.cardId,
+        purpose: 'trifrost',
+        prompt: "Trifrost: Choose up to 3 of opponent's Pokémon to deal 110 damage each.",
+        targetSeat: oppSeat,
+        validUids: oppMons.map(m => m.uid),
+        min: Math.min(3, oppMons.length),
+        max: Math.min(3, oppMons.length),
+        continuation: { id: 'multi-snipe-apply', data: { attackerUid: attacker.uid, dmg: 110, attackName: 'Trifrost' } },
+      };
+      return;
+    }
+    return;
+  }
+
+  // Thunder Raid (Zeraora): discard all Energy from self; 210 to 1 opponent's Benched Pokémon ex
+  if (atk.id === 'thunder-raid') {
+    const boomerangs = attacker.energy.filter(e => getCard(e.cardId).specialEnergyId === 'boomerang-energy');
+    const nonBoom = attacker.energy.filter(e => getCard(e.cardId).specialEnergyId !== 'boomerang-energy');
+    p.discard.push(...nonBoom);
+    attacker.energy = boomerangs;
+    const oppBenchEx = getBenchedPokemon(state, oppSeat).filter(m => hasRuleBox(getCard(m.cardId)));
+    if (oppBenchEx.length > 0) {
+      state.pending = {
+        kind: 'PICK_POKEMON',
+        seat,
+        sourceCardId: attacker.cardId,
+        purpose: 'thunder-raid',
+        prompt: "Thunder Raid: Choose 1 of opponent's Benched Pokémon ex to deal 210 damage to.",
+        targetSeat: oppSeat,
+        validUids: oppBenchEx.map(m => m.uid),
+        min: 1,
+        max: 1,
+        continuation: { id: 'multi-snipe-apply', data: { attackerUid: attacker.uid, dmg: 210, attackName: 'Thunder Raid' } },
+      };
+      return;
+    }
+    return;
+  }
+
+  // Bellowing Thunder (Raging Bolt ex): choose how many Basic Energy across your Pokémon to discard (70x each)
+  if (atk.id === 'bellowing-thunder') {
+    const allBasicE: { monUid: string; card: CardInstance }[] = [];
+    for (const m of getAllPokemon(state, seat)) {
+      for (const e of m.energy) {
+        if (getCard(e.cardId).energySubtype === 'Basic') allBasicE.push({ monUid: m.uid, card: e });
+      }
+    }
+    if (allBasicE.length > 0) {
+      const maxCount = Math.min(allBasicE.length, 6);
+      const options = Array.from({ length: maxCount + 1 }, (_, n) => ({
+        id: String(n),
+        label: n === 0 ? 'Discard 0 Basic Energy (0 dmg)' : `Discard ${n} Basic Energy (${n * 70} damage)`,
+      }));
+      state.pending = {
+        kind: 'PICK_OPTION',
+        seat,
+        sourceCardId: attacker.cardId,
+        purpose: 'bellowing-thunder',
+        prompt: 'Bellowing Thunder: How many Basic Energy from your Pokémon will you discard (70 damage each)?',
+        options,
+        continuation: { id: 'bellowing-thunder-exec', data: { attackerUid: attacker.uid } },
       };
       return;
     }
@@ -1395,6 +1858,19 @@ export function executeAttack(
       baseDmg = 50 * rlCount;
       break;
     }
+    case 'resentful-refrain': {
+      baseDmg = 50 * opp.hand.length;
+      break;
+    }
+    case 'full-moon-rondo': {
+      baseDmg = 20 + 20 * (getBenchedPokemon(state, seat).length + getBenchedPokemon(state, oppSeat).length);
+      break;
+    }
+    case 'coordinated-throwing': {
+      const basicCount = getAllPokemon(state, seat).filter(m => getCard(m.cardId).stage === 'Basic').length;
+      baseDmg = 20 * basicCount;
+      break;
+    }
     default:
       break;
   }
@@ -1452,10 +1928,11 @@ export function executeAttack(
       break;
     }
     case 'tuck-tail': {
+      // Mandatory return to hand even if Bench is empty (owner decision: 100% strict)
+      removePokemonFromBoard(state, seat, attacker.uid);
+      p.hand.push(...refreshHiddenUids(state, collectPokemonCards(attacker)));
+      emit(state, seat, 'SWITCH', `${atkDef.name} and all attached cards returned to ${p.name}'s hand.`);
       if (getBenchedPokemon(state, seat).length > 0) {
-        removePokemonFromBoard(state, seat, attacker.uid);
-        p.hand.push(...refreshHiddenUids(state, collectPokemonCards(attacker)));
-        emit(state, seat, 'SWITCH', `${atkDef.name} and all attached cards returned to ${p.name}'s hand.`);
         state.koQueue.push({ newActiveSeat: seat, afterStep: 'end-turn' });
       }
       break;
@@ -1476,7 +1953,20 @@ export function executeAttack(
     }
     case 'corkscrew-dive': {
       if (p.hand.length < 6 && p.deck.length > 0) {
-        drawCards(state, seat, 6 - p.hand.length);
+        const toDraw = 6 - p.hand.length;
+        state.pending = {
+          kind: 'PICK_OPTION',
+          seat,
+          sourceCardId: attacker.cardId,
+          purpose: 'corkscrew-dive-draw',
+          prompt: `Corkscrew Dive: Draw ${toDraw} card${toDraw === 1 ? '' : 's'} until you have 6 cards in hand?`,
+          options: [
+            { id: 'yes', label: `Draw ${toDraw} Card${toDraw === 1 ? '' : 's'} (to 6)`, detail: 'Refill your hand to 6 cards.' },
+            { id: 'no', label: 'Decline Draw', detail: 'Keep your current hand size (avoids decking out).' },
+          ],
+          continuation: { id: 'corkscrew-dive-choice', data: {} },
+        };
+        return;
       }
       break;
     }
@@ -1665,6 +2155,197 @@ export function executeAttack(
           continuation: { id: 'move-energy-pick-dest', data: { sourceCardId: attacker.cardId, fromUid: attacker.uid, benchOnly: true } },
         };
         return;
+      }
+      break;
+    }
+    case 'collect': {
+      drawCards(state, seat, 1);
+      break;
+    }
+    case 'summoning-jutsu': {
+      if (p.deck.length > 0) {
+        openDeckSearch(
+          state,
+          seat,
+          attacker.cardId,
+          'summoning-jutsu',
+          'Summoning Jutsu: Search deck for up to 3 Pokémon into hand.',
+          d => d.supertype === 'Pokemon',
+          3,
+          { id: 'deck-to-hand-shuffle', data: {} }
+        );
+        return;
+      }
+      break;
+    }
+    case 'shinobi-blade': {
+      if (p.deck.length > 0) {
+        openDeckSearch(
+          state,
+          seat,
+          attacker.cardId,
+          'shinobi-blade',
+          'Shinobi Blade: You may search your deck for 1 card into hand.',
+          () => true,
+          1,
+          { id: 'deck-to-hand-shuffle', data: {} }
+        );
+        return;
+      }
+      break;
+    }
+    case 'come-and-get-you': {
+      const duskulls = p.discard.filter(c => getCard(c.cardId).name === 'Duskull');
+      const openSlots = maxBenchSize(state, seat) - getBenchedPokemon(state, seat).length;
+      const take = Math.min(3, openSlots, duskulls.length);
+      for (let i = 0; i < take; i++) {
+        const dCard = duskulls[i];
+        const idx = p.discard.findIndex(c => c.uid === dCard.uid);
+        const slot = firstOpenBenchSlot(state, seat);
+        if (idx >= 0 && slot >= 0) {
+          const [c] = p.discard.splice(idx, 1);
+          p.bench[slot] = createPokemonInPlay(c, state.turn);
+          emit(state, seat, 'PLAY_BASIC', `Come and Get You put Duskull from discard onto the Bench.`);
+        }
+      }
+      break;
+    }
+    case 'shadow-bind':
+    case 'sob': {
+      if (!hasRockyFightingEffectShield(defender) && !hasDigImmunity(state, defender)) {
+        defender.effects.push({ kind: 'CANT_RETREAT_NEXT_TURN', expiresAfterTurn: state.turn + 1 });
+      }
+      break;
+    }
+    case 'absolute-snow': {
+      inflictCondition(state, seat, oppSeat, defender, 'Asleep', true);
+      break;
+    }
+    case 'jetting-blow': {
+      const oppBench = getBenchedPokemon(state, oppSeat);
+      if (oppBench.length > 0) {
+        state.pending = {
+          kind: 'PICK_POKEMON',
+          seat,
+          sourceCardId: attacker.cardId,
+          purpose: 'jetting-blow-bench',
+          prompt: "Jetting Blow: Choose 1 of opponent's Benched Pokémon to deal 50 damage to.",
+          targetSeat: oppSeat,
+          validUids: oppBench.map(b => b.uid),
+          min: 1,
+          max: 1,
+          continuation: { id: 'multi-snipe-apply', data: { attackerUid: attacker.uid, dmg: 50, attackName: 'Jetting Blow' } },
+        };
+        return;
+      }
+      break;
+    }
+    case 'dangle-tail': {
+      const mons = p.discard.filter(c => getCard(c.cardId).supertype === 'Pokemon');
+      if (mons.length > 0) {
+        state.pending = {
+          kind: 'PICK_CARDS',
+          seat,
+          sourceCardId: attacker.cardId,
+          purpose: 'dangle-tail',
+          prompt: 'Dangle Tail: Choose 1 Pokémon from your discard pile to return to hand.',
+          zone: 'discard',
+          cards: [...p.discard],
+          validUids: mons.map(c => c.uid),
+          min: 1,
+          max: 1,
+          continuation: { id: 'discard-to-hand', data: {} },
+        };
+        return;
+      }
+      break;
+    }
+    case 'ghostly-blow': {
+      const oppBench = getBenchedPokemon(state, oppSeat);
+      if (oppBench.length > 0) {
+        state.pending = {
+          kind: 'PICK_POKEMON',
+          seat,
+          sourceCardId: attacker.cardId,
+          purpose: 'ghostly-blow-bench',
+          prompt: "Ghostly Blow: Choose 1 of opponent's Benched Pokémon to place 5 damage counters on.",
+          targetSeat: oppSeat,
+          validUids: oppBench.map(b => b.uid),
+          min: 1,
+          max: 1,
+          continuation: { id: 'place-bench-counters', data: { counters: 5, targetSeat: oppSeat } },
+        };
+        return;
+      }
+      break;
+    }
+    case 'hazardous-tail': {
+      applyAttackDamage(state, seat, attacker, seat, attacker, 70, { isSelfDamage: true, attackName: atk.name });
+      inflictCondition(state, seat, oppSeat, defender, 'Paralyzed', true);
+      inflictCondition(state, seat, oppSeat, defender, 'Poisoned', true);
+      break;
+    }
+    case 'teleportation-burst':
+    case 'teleportation-attack': {
+      const myBench = getBenchedPokemon(state, seat);
+      if (myBench.length > 0) {
+        state.pending = {
+          kind: 'PICK_POKEMON',
+          seat,
+          sourceCardId: attacker.cardId,
+          purpose: 'teleport-switch',
+          prompt: `${atk.name}: Choose a Benched Pokémon to switch into Active.`,
+          targetSeat: seat,
+          validUids: myBench.map(b => b.uid),
+          min: atk.id === 'teleportation-attack' ? 1 : 0,
+          max: 1,
+          continuation: { id: 'switch-seat-active', data: { targetSeat: seat } },
+        };
+        return;
+      }
+      break;
+    }
+    case 'prism-edge': {
+      attacker.effects.push({ kind: 'CANT_ATTACK_NEXT_TURN', expiresAfterTurn: state.turn + 2 });
+      break;
+    }
+    case 'icicle-loop': {
+      if (attacker.energy.length > 0) {
+        const returned = attacker.energy.pop()!;
+        p.hand.push(...refreshHiddenUids(state, [returned]));
+        emit(state, seat, 'SWITCH', `Icicle Loop returned ${getCard(returned.cardId).name} to hand.`);
+      }
+      break;
+    }
+    case 'torrential-pump': {
+      const oppBench = getBenchedPokemon(state, oppSeat);
+      if (oppBench.length > 0 && attacker.energy.length >= 3) {
+        state.pending = {
+          kind: 'PICK_OPTION',
+          seat,
+          sourceCardId: attacker.cardId,
+          purpose: 'torrential-pump-opt',
+          prompt: "Torrential Pump: Shuffle 3 Energy into deck to also deal 120 damage to 1 opponent's Bench?",
+          options: [
+            { id: 'yes', label: 'Shuffle 3 Energy (+120 Bench snipe)' },
+            { id: 'no', label: 'Keep Energy (100 Active only)' },
+          ],
+          continuation: { id: 'torrential-pump-choice', data: { attackerUid: attacker.uid } },
+        };
+        return;
+      }
+      break;
+    }
+    case 'burst-roar': {
+      p.discard.push(...p.hand);
+      p.hand = [];
+      drawCards(state, seat, 6);
+      break;
+    }
+    case 'powerful-hand': {
+      const counters = 2 * p.hand.length;
+      if (counters > 0) {
+        placeDamageCounters(state, seat, oppSeat, defender, counters, 'attack');
       }
       break;
     }
@@ -2647,6 +3328,417 @@ export function resolveContinuation(
           executeAttack(state, seat, atkLoc.pokemon, copiedAtk, benchLoc.pokemon.cardId);
         }
       }
+      break;
+    }
+    case 'corkscrew-dive-choice': {
+      if (payload.optionId === 'yes' && p.hand.length < 6 && p.deck.length > 0) {
+        drawCards(state, seat, 6 - p.hand.length);
+      }
+      break;
+    }
+    case 'az-tranquility-apply': {
+      const benchUid = payload.targetUids?.[0];
+      const outgoing = p.active;
+      if (benchUid && switchActivePokemon(state, seat, benchUid, 'SWITCH') && outgoing) {
+        if (hasRuleBox(getCard(outgoing.cardId))) {
+          healPokemon(state, seat, outgoing, 80);
+        }
+      }
+      break;
+    }
+    case 'colress-step-2': {
+      takeFromDeckToHand(state, seat, payload.cardUids || []);
+      openDeckSearch(
+        state,
+        seat,
+        String(cont.data.sourceCardId),
+        'colress-energy',
+        "Colress's Tenacity (2/2): Search deck for up to 1 Energy card.",
+        d => d.supertype === 'Energy',
+        1,
+        { id: 'deck-to-hand-shuffle', data: {} }
+      );
+      break;
+    }
+    case 'salvatore-target': {
+      const evoUid = payload.cardUids?.[0];
+      if (!evoUid) {
+        shuffleDeck(state, seat);
+        return;
+      }
+      const idx = p.deck.findIndex(c => c.uid === evoUid);
+      if (idx < 0) {
+        shuffleDeck(state, seat);
+        return;
+      }
+      const evoCard = p.deck.splice(idx, 1)[0];
+      shuffleDeck(state, seat);
+      const evoDef = getCard(evoCard.cardId);
+      const targets = getAllPokemon(state, seat).filter(m => getCard(m.cardId).name === evoDef.evolvesFrom);
+      if (targets.length === 0) {
+        p.deck.push(evoCard);
+        shuffleDeck(state, seat);
+        return;
+      }
+      state.pending = {
+        kind: 'PICK_POKEMON',
+        seat,
+        sourceCardId: String(cont.data.sourceCardId),
+        purpose: 'salvatore-mon',
+        prompt: `Salvatore: Choose which ${evoDef.evolvesFrom} to evolve into ${evoDef.name}.`,
+        targetSeat: seat,
+        validUids: targets.map(m => m.uid),
+        min: 1,
+        max: 1,
+        continuation: { id: 'evolve-held-card', data: { card: evoCard } },
+      };
+      break;
+    }
+    case 'evolve-held-card': {
+      const evoCard = cont.data.card as CardInstance;
+      const tUid = payload.targetUids?.[0];
+      const loc = tUid ? findPokemon(state, tUid) : null;
+      if (evoCard && loc) {
+        const oldName = getCard(loc.pokemon.cardId).name;
+        loc.pokemon.stack.push(evoCard);
+        loc.pokemon.cardId = evoCard.cardId;
+        loc.pokemon.evolvedTurn = state.turn;
+        loc.pokemon.conditions = [];
+        loc.pokemon.effects = [];
+        emit(state, seat, 'EVOLVE', `${p.name} evolved ${oldName} into ${getCard(evoCard.cardId).name}!`, {
+          pokemonUid: loc.pokemon.uid,
+          cardId: evoCard.cardId,
+        });
+        checkKnockOuts(state, 'continue-main');
+      }
+      break;
+    }
+    case 'cipher-top-deck': {
+      const picked: CardInstance[] = [];
+      for (const uid of payload.cardUids || []) {
+        const idx = p.deck.findIndex(c => c.uid === uid);
+        if (idx >= 0) picked.push(p.deck.splice(idx, 1)[0]);
+      }
+      shuffleDeck(state, seat);
+      p.deck.unshift(...picked);
+      if (picked.length > 0) {
+        emit(state, seat, 'DECK_SHUFFLE', `Placed ${picked.length} card(s) on top of ${p.name}'s deck.`);
+      }
+      break;
+    }
+    case 'wondrous-patch-target': {
+      const picked: CardInstance[] = [];
+      for (const uid of payload.cardUids || []) {
+        const idx = p.discard.findIndex(c => c.uid === uid);
+        if (idx >= 0) picked.push(p.discard.splice(idx, 1)[0]);
+      }
+      const psyBench = getBenchedPokemon(state, seat).filter(m => getCard(m.cardId).energyType === 'Psychic');
+      state.pending = {
+        kind: 'PICK_POKEMON',
+        seat,
+        sourceCardId: String(cont.data.sourceCardId),
+        purpose: 'wondrous-patch-mon',
+        prompt: 'Wondrous Patch: Choose a Benched Psychic Pokémon to attach Psychic Energy to.',
+        targetSeat: seat,
+        validUids: psyBench.map(m => m.uid),
+        min: 1,
+        max: 1,
+        continuation: { id: 'attach-held-energy', data: { cards: picked } },
+      };
+      break;
+    }
+    case 'glass-trumpet-attach': {
+      const toAttach: CardInstance[] = [];
+      for (const uid of payload.cardUids || []) {
+        const idx = p.discard.findIndex(c => c.uid === uid);
+        if (idx >= 0) toAttach.push(p.discard.splice(idx, 1)[0]);
+      }
+      const colBench = getBenchedPokemon(state, seat).filter(m => getCard(m.cardId).energyType === 'Colorless');
+      for (let i = 0; i < Math.min(toAttach.length, colBench.length); i++) {
+        colBench[i].energy.push(toAttach[i]);
+        emit(state, seat, 'ATTACH_ENERGY', `Glass Trumpet attached ${getCard(toAttach[i].cardId).name} to ${getCard(colBench[i].cardId).name}.`);
+      }
+      break;
+    }
+    case 'gwynn-draw': {
+      const discarded = (payload.cardUids || []).length;
+      for (const uid of payload.cardUids || []) {
+        const c = removeFromHand(state, seat, uid);
+        if (c) p.discard.push(c);
+      }
+      if (discarded > 0) drawCards(state, seat, discarded * 3);
+      break;
+    }
+    case 'timepiece-apply': {
+      const uid = payload.targetUids?.[0];
+      const loc = uid ? findPokemon(state, uid) : null;
+      if (loc && loc.pokemon.stack.length > 1) {
+        const top = loc.pokemon.stack.pop()!;
+        loc.pokemon.cardId = loc.pokemon.stack[loc.pokemon.stack.length - 1].cardId;
+        loc.pokemon.evolvedTurn = state.turn; // cannot re-evolve this turn
+        p.hand.push(...refreshHiddenUids(state, [top]));
+        emit(state, seat, 'EVOLVE', `Strange Timepiece devolved ${getCard(top.cardId).name} back into ${getCard(loc.pokemon.cardId).name}.`);
+        checkKnockOuts(state, 'continue-main');
+      }
+      break;
+    }
+    case 'prime-catcher-step-2': {
+      const oppUid = payload.targetUids?.[0];
+      if (oppUid && switchActivePokemon(state, oppSeat, oppUid, 'SWITCH')) {
+        const myBench = getBenchedPokemon(state, seat);
+        if (myBench.length > 0) {
+          state.pending = {
+            kind: 'PICK_POKEMON',
+            seat,
+            sourceCardId: String(cont.data.sourceCardId),
+            purpose: 'prime-catcher-self',
+            prompt: 'Prime Catcher (2/2): Switch your Active Pokémon with 1 of your Benched Pokémon.',
+            targetSeat: seat,
+            validUids: myBench.map(b => b.uid),
+            min: 1,
+            max: 1,
+            continuation: { id: 'switch-seat-active', data: { targetSeat: seat } },
+          };
+        }
+      }
+      break;
+    }
+    case 'cursed-blast-apply': {
+      const tUid = payload.targetUids?.[0];
+      const selfUid = String(cont.data.selfUid);
+      const counters = Number(cont.data.counters || 5);
+      const tLoc = tUid ? findPokemon(state, tUid) : null;
+      const selfLoc = findPokemon(state, selfUid);
+      if (tLoc) {
+        placeDamageCounters(state, seat, tLoc.seat, tLoc.pokemon, counters, 'ability');
+      }
+      if (selfLoc) {
+        selfLoc.pokemon.damage = Math.max(selfLoc.pokemon.damage, 9990); // self-KO
+      }
+      checkKnockOuts(state, 'continue-main');
+      break;
+    }
+    case 'memory-helix-exec': {
+      const [benchUid, idxStr] = (payload.optionId || '').split('::');
+      const atkLoc = findPokemon(state, String(cont.data.attackerUid));
+      const benchLoc = findPokemon(state, benchUid);
+      if (atkLoc && benchLoc) {
+        const bDef = getCard(benchLoc.pokemon.cardId);
+        const copied = bDef.attacks?.[Number(idxStr)];
+        if (copied) {
+          state.phase = 'attack';
+          executeAttack(state, seat, atkLoc.pokemon, copied, benchLoc.pokemon.cardId);
+          state.afterPending = 'end-turn';
+        }
+      }
+      break;
+    }
+    case 'rapid-vernier-choice': {
+      if (payload.optionId === 'yes') {
+        const targetUid = String(cont.data.targetUid);
+        if (switchActivePokemon(state, seat, targetUid, 'SWITCH')) {
+          // Move any Energy from other Pokémon to Iron Leaves ex (if player wants — pull up to 3 useful Grass/other energy automatically or prompt)
+          const leaf = p.active;
+          if (leaf) {
+            const others = getAllPokemon(state, seat).filter(m => m.uid !== leaf.uid && m.energy.length > 0);
+            for (const o of others) {
+              while (o.energy.length > 0 && leaf.energy.length < 3) {
+                const e = o.energy.shift()!;
+                leaf.energy.push(e);
+                emit(state, seat, 'ATTACH_ENERGY', `Rapid Vernier moved ${getCard(e.cardId).name} to Iron Leaves ex.`);
+              }
+            }
+          }
+        }
+      }
+      break;
+    }
+    case 'snow-sink-choice': {
+      if (payload.optionId === 'yes' && state.stadium) {
+        const st = state.stadium;
+        state.players[st.owner].discard.push(st.card);
+        state.stadium = null;
+        emit(state, seat, 'DISCARD', `Chien-Pao Snow Sink discarded Stadium ${getCard(st.card.cardId).name}.`);
+        checkKnockOuts(state, 'continue-main');
+      }
+      break;
+    }
+    case 'psychic-draw-choice': {
+      if (payload.optionId === 'yes') {
+        drawCards(state, seat, Number(cont.data.count || 2));
+      }
+      break;
+    }
+    case 'academy-place-top': {
+      const uid = payload.cardUids?.[0];
+      const card = uid ? removeFromHand(state, seat, uid) : null;
+      if (card) {
+        p.deck.unshift(card);
+        emit(state, seat, 'DECK_SHUFFLE', `${p.name} placed 1 card on top of their deck via Academy at Night.`);
+      }
+      break;
+    }
+    case 'grand-tree-s1': {
+      const basicUid = payload.targetUids?.[0];
+      const loc = basicUid ? findPokemon(state, basicUid) : null;
+      if (!loc) return;
+      const basicName = getCard(loc.pokemon.cardId).name;
+      openDeckSearch(
+        state,
+        seat,
+        String(cont.data.sourceCardId),
+        'grand-tree-s1-pick',
+        `Grand Tree (1/2): Search deck for a Stage 1 Pokémon evolving from ${basicName}.`,
+        d => d.supertype === 'Pokemon' && d.stage === 'Stage1' && d.evolvesFrom === basicName,
+        1,
+        { id: 'grand-tree-s2', data: { sourceCardId: cont.data.sourceCardId, targetUid: basicUid } }
+      );
+      break;
+    }
+    case 'grand-tree-s2': {
+      const s1Uid = payload.cardUids?.[0];
+      const tUid = String(cont.data.targetUid);
+      const loc = findPokemon(state, tUid);
+      if (!s1Uid || !loc) {
+        shuffleDeck(state, seat);
+        return;
+      }
+      const idx = p.deck.findIndex(c => c.uid === s1Uid);
+      if (idx < 0) {
+        shuffleDeck(state, seat);
+        return;
+      }
+      const s1Card = p.deck.splice(idx, 1)[0];
+      loc.pokemon.stack.push(s1Card);
+      loc.pokemon.cardId = s1Card.cardId;
+      loc.pokemon.evolvedTurn = state.turn;
+      loc.pokemon.conditions = [];
+      loc.pokemon.effects = [];
+      const s1Name = getCard(s1Card.cardId).name;
+      emit(state, seat, 'EVOLVE', `Grand Tree evolved ${loc.pokemon.uid} into ${s1Name}!`);
+
+      const hasS2 = p.deck.some(c => {
+        const d = getCard(c.cardId);
+        return d.supertype === 'Pokemon' && d.stage === 'Stage2' && d.evolvesFrom === s1Name;
+      });
+      if (hasS2) {
+        openDeckSearch(
+          state,
+          seat,
+          String(cont.data.sourceCardId),
+          'grand-tree-s2-pick',
+          `Grand Tree (2/2): Optionally search deck for a Stage 2 Pokémon evolving from ${s1Name}.`,
+          d => d.supertype === 'Pokemon' && d.stage === 'Stage2' && d.evolvesFrom === s1Name,
+          1,
+          { id: 'grand-tree-finish', data: { targetUid: tUid } }
+        );
+      } else {
+        shuffleDeck(state, seat);
+        checkKnockOuts(state, 'continue-main');
+      }
+      break;
+    }
+    case 'grand-tree-finish': {
+      const s2Uid = payload.cardUids?.[0];
+      const loc = findPokemon(state, String(cont.data.targetUid));
+      if (s2Uid && loc) {
+        const idx = p.deck.findIndex(c => c.uid === s2Uid);
+        if (idx >= 0) {
+          const s2Card = p.deck.splice(idx, 1)[0];
+          loc.pokemon.stack.push(s2Card);
+          loc.pokemon.cardId = s2Card.cardId;
+          loc.pokemon.evolvedTurn = state.turn;
+          emit(state, seat, 'EVOLVE', `Grand Tree continued evolution into ${getCard(s2Card.cardId).name}!`);
+        }
+      }
+      shuffleDeck(state, seat);
+      checkKnockOuts(state, 'continue-main');
+      break;
+    }
+    case 'seek-inspiration-exec': {
+      const [cardId, idxStr] = (payload.optionId || '').split('::');
+      const atkLoc = findPokemon(state, String(cont.data.attackerUid));
+      const copied = getCard(cardId).attacks?.[Number(idxStr)];
+      if (atkLoc && copied) {
+        executeAttack(state, seat, atkLoc.pokemon, copied, cardId);
+      }
+      break;
+    }
+    case 'multi-snipe-apply': {
+      const atkLoc = findPokemon(state, String(cont.data.attackerUid));
+      const dmg = Number(cont.data.dmg || 100);
+      const attackName = String(cont.data.attackName || 'Attack');
+      if (atkLoc) {
+        for (const tUid of payload.targetUids || []) {
+          const defLoc = findPokemon(state, tUid);
+          if (defLoc) {
+            applyAttackDamage(state, seat, atkLoc.pokemon, defLoc.seat, defLoc.pokemon, dmg, { attackName });
+          }
+        }
+      }
+      break;
+    }
+    case 'place-bench-counters': {
+      const tUid = payload.targetUids?.[0];
+      const counters = Number(cont.data.counters || 5);
+      const tSeat = cont.data.targetSeat as Seat;
+      const loc = tUid ? findPokemon(state, tUid) : null;
+      if (loc) placeDamageCounters(state, seat, tSeat, loc.pokemon, counters, 'attack');
+      break;
+    }
+    case 'bellowing-thunder-exec': {
+      const count = Number(payload.optionId || 0);
+      const atkLoc = findPokemon(state, String(cont.data.attackerUid));
+      const defender = state.players[oppSeat].active;
+      if (!atkLoc || !defender || count <= 0) return;
+      let rem = count;
+      for (const m of getAllPokemon(state, seat)) {
+        const keep: CardInstance[] = [];
+        for (const e of m.energy) {
+          if (rem > 0 && getCard(e.cardId).energySubtype === 'Basic') {
+            p.discard.push(e);
+            rem--;
+          } else {
+            keep.push(e);
+          }
+        }
+        m.energy = keep;
+      }
+      const discarded = count - rem;
+      applyAttackDamage(state, seat, atkLoc.pokemon, oppSeat, defender, discarded * 70, {
+        attackName: 'Bellowing Thunder',
+      });
+      break;
+    }
+    case 'torrential-pump-choice': {
+      if (payload.optionId !== 'yes') return;
+      const atkLoc = findPokemon(state, String(cont.data.attackerUid));
+      if (!atkLoc || atkLoc.pokemon.energy.length < 3) return;
+      for (let i = 0; i < 3; i++) {
+        p.deck.push(...refreshHiddenUids(state, [atkLoc.pokemon.energy.pop()!]));
+      }
+      shuffleDeck(state, seat);
+      const oppBench = getBenchedPokemon(state, oppSeat);
+      if (oppBench.length > 0) {
+        state.pending = {
+          kind: 'PICK_POKEMON',
+          seat,
+          sourceCardId: atkLoc.pokemon.cardId,
+          purpose: 'torrential-pump-bench',
+          prompt: "Torrential Pump: Choose 1 of opponent's Benched Pokémon to deal 120 damage to.",
+          targetSeat: oppSeat,
+          validUids: oppBench.map(b => b.uid),
+          min: 1,
+          max: 1,
+          continuation: { id: 'multi-snipe-apply', data: { attackerUid: atkLoc.pokemon.uid, dmg: 120, attackName: 'Torrential Pump' } },
+        };
+      }
+      break;
+    }
+    case 'telepathic-psychic-bench': {
+      takeFromDeckToBench(state, seat, payload.cardUids || []);
+      shuffleDeck(state, seat);
+      checkKnockOuts(state, 'continue-main');
       break;
     }
     case 'metallic-hammer-exec': {

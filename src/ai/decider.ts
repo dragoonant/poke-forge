@@ -56,15 +56,15 @@ export function evaluateState(state: GameState, seat: Seat): number {
       const maxCost = Math.max(1, ...(def.attacks || []).map(a => a.cost.length));
       v += Math.min(units, maxCost + 1) * (isAct ? 32 : 24);
 
-      // Can pay best attack right now
+      // Can pay best attack right now (huge priority for Active attacker!)
       let bestAtkDmg = 0;
       for (const atk of def.attacks || []) {
         if (query.canPayEnergyCost(state, s, mon, atk.cost)) {
-          bestAtkDmg = Math.max(bestAtkDmg, atk.baseDamage || 40);
+          bestAtkDmg = Math.max(bestAtkDmg, atk.baseDamage || 60);
         }
       }
       if (bestAtkDmg > 0) {
-        v += (isAct ? 45 : 22) + bestAtkDmg * 0.22;
+        v += (isAct ? 95 : 22) + bestAtkDmg * 0.25;
       }
 
       // Tool attached
@@ -83,8 +83,8 @@ export function evaluateState(state: GameState, seat: Seat): number {
 
     // Hand size (sweet spot ~5-7 cards)
     v += Math.min(p.hand.length, 7) * 14;
-    // Deck health (avoid deck-out)
-    if (p.deck.length <= 3) v -= (4 - p.deck.length) * 65;
+    // Deck health (avoid self deck-out)
+    if (p.deck.length <= 4) v -= (5 - p.deck.length) * 140;
 
     return v;
   };
@@ -338,25 +338,47 @@ export function chooseAction(
         const def = getCard(loc.pokemon.cardId);
         const maxCost = Math.max(1, ...(def.attacks || []).map(x => x.cost.length));
         const units = query.countTotalEnergyUnits(state, seat, loc.pokemon);
-        if (units < maxCost) priorBonus += 35;
-        if (loc.isActive) priorBonus += 15;
+        const isBigAttacker = def.ruleBox !== 'none' || def.stage === 'Stage2' || (def.attacks || []).some(x => x.baseDamage >= 100 || x.id === 'powerful-hand' || x.id === 'night-joker' || x.id === 'seek-inspiration');
+        if (units < maxCost) priorBonus += isBigAttacker ? 55 : 22;
+        if (loc.isActive && isBigAttacker) priorBonus += 25;
       }
     }
     if (a.type === 'PLAY_BASIC') priorBonus += 20;
     if (a.type === 'ATTACH_TOOL') priorBonus += 18;
-    if (a.type === 'USE_ABILITY') priorBonus += 25;
+    if (a.type === 'USE_STADIUM') priorBonus += 35;
+    if (a.type === 'USE_ABILITY') {
+      const loc = a.fromHandCardUid ? null : query.findPokemon(state, a.pokemonUid);
+      const ab = loc ? getCard(loc.pokemon.cardId).abilities?.[a.abilityIndex] : null;
+      if (ab?.id === 'cursed-blast' || ab?.id === 'teleporter' || ab?.id === 'memory-helix') {
+        priorBonus += 0; // let exact evaluateState delta decide self-KO / attack abilities
+      } else if (
+        state.players[seat].deck.length <= 7 &&
+        (ab?.id === 'trade' || ab?.id === 'flip-the-script' || ab?.id === 'run-errand' || ab?.id === 'lunar-cycle' || ab?.id === 'recon-directive')
+      ) {
+        priorBonus -= 90; // never deck yourself out with optional draw abilities
+      } else {
+        priorBonus += 25;
+      }
+    }
     if (a.type === 'PLAY_ITEM' || a.type === 'PLAY_SUPPORTER') {
       const c = state.players[seat].hand.find(x => x.uid === a.cardUid);
       const eff = c ? getCard(c.cardId).trainerEffectId : '';
-      if (eff === 'buddy-buddy-poffin' || eff === 'precious-trolley' || eff === 'rare-candy') priorBonus += 40;
-      if (eff === 'lillies-determination' && state.players[seat].hand.length <= 4) priorBonus += 35;
-      if (eff === 'lillies-determination' && state.players[seat].hand.length >= 6) priorBonus -= 25;
-      if (eff === 'judge' && state.players[seat].hand.length >= 5) priorBonus -= 20;
+      if (eff === 'buddy-buddy-poffin' || eff === 'precious-trolley' || eff === 'rare-candy') priorBonus += 45;
+      const lowDeck = state.players[seat].deck.length <= 9;
+      if (eff === 'lillies-determination') priorBonus += lowDeck ? -60 : state.players[seat].hand.length <= 4 ? 35 : -25;
+      if (eff === 'judge') priorBonus += lowDeck ? -60 : state.players[seat].hand.length >= 5 ? -20 : 10;
+      if (eff === 'gwynn' || eff === 'iriss-fighting-spirit') priorBonus += lowDeck ? -60 : 20;
       if (eff === 'scoop-up-cyclone') priorBonus -= 35;
       if (eff === 'switch') priorBonus -= 12;
       if (eff === 'bosss-orders' && attackActions.length === 0) priorBonus -= 35;
     }
-    if (a.type === 'RETREAT') priorBonus -= 18;
+    if (a.type === 'RETREAT') {
+      const benchLoc = query.findPokemon(state, a.benchUid);
+      const benchCanAtk = benchLoc
+        ? (getCard(benchLoc.pokemon.cardId).attacks || []).some(atk => query.canPayEnergyCost(state, seat, benchLoc.pokemon, atk.cost))
+        : false;
+      priorBonus += attackActions.length === 0 && benchCanAtk ? 65 : -18;
+    }
 
     const res = apply(state, a);
     if (!res.ok) continue;

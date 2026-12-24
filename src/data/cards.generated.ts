@@ -423,7 +423,9 @@ export const CARDS_LIST: CardDef[] = [
     "supertype": "Trainer",
     "regulationMark": "I",
     "source": "https://limitlesstcg.com/cards/MEG/119",
-    "tags": [],
+    "tags": [
+      "lillies"
+    ],
     "trainerSubtype": "Supporter",
     "trainerEffectId": "lillies-determination",
     "summary": "Shuffle hand into deck, then draw 6 cards (8 if you have exactly 6 Prizes left)."
@@ -608,6 +610,633 @@ export const CARDS_LIST: CardDef[] = [
     "energySubtype": "Basic",
     "provides": "Darkness",
     "summary": "Provides 1 Darkness Energy."
+  },
+  {
+    "id": "CRI-20",
+    "set": "CRI",
+    "number": "20",
+    "name": "Froakie",
+    "supertype": "Pokemon",
+    "regulationMark": "J",
+    "source": "https://limitlesstcg.com/cards/CRI/20",
+    "tags": [],
+    "stage": "Basic",
+    "hp": 70,
+    "energyType": "Water",
+    "weakness": "Lightning",
+    "resistance": null,
+    "retreatCost": 1,
+    "ruleBox": "none",
+    "prizes": 1,
+    "abilities": [],
+    "attacks": [
+      {
+        "id": "collect",
+        "name": "Collect",
+        "cost": [
+          "C"
+        ],
+        "baseDamage": 0,
+        "damageModifier": "",
+        "summary": "Draw 1 card."
+      },
+      {
+        "id": "water-gun",
+        "name": "Water Gun",
+        "cost": [
+          "W"
+        ],
+        "baseDamage": 10,
+        "damageModifier": "",
+        "summary": "Deals 10 damage."
+      }
+    ]
+  },
+  {
+    "id": "CRI-21",
+    "set": "CRI",
+    "number": "21",
+    "name": "Frogadier",
+    "supertype": "Pokemon",
+    "regulationMark": "J",
+    "source": "https://limitlesstcg.com/cards/CRI/21",
+    "tags": [],
+    "stage": "Stage1",
+    "evolvesFrom": "Froakie",
+    "hp": 100,
+    "energyType": "Water",
+    "weakness": "Lightning",
+    "resistance": null,
+    "retreatCost": 1,
+    "ruleBox": "none",
+    "prizes": 1,
+    "abilities": [],
+    "attacks": [
+      {
+        "id": "summoning-jutsu",
+        "name": "Summoning Jutsu",
+        "cost": [
+          "W"
+        ],
+        "baseDamage": 0,
+        "damageModifier": "",
+        "summary": "Search deck for up to 3 Pokémon into hand."
+      },
+      {
+        "id": "aqua-edge",
+        "name": "Aqua Edge",
+        "cost": [
+          "W",
+          "W"
+        ],
+        "baseDamage": 50,
+        "damageModifier": "",
+        "summary": "Deals 50 damage."
+      }
+    ]
+  },
+  {
+    "id": "TWM-106",
+    "set": "TWM",
+    "number": "106",
+    "name": "Greninja ex",
+    "supertype": "Pokemon",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/TWM/106",
+    "tags": [
+      "tera"
+    ],
+    "stage": "Stage2",
+    "evolvesFrom": "Frogadier",
+    "hp": 310,
+    "energyType": "Fighting",
+    "weakness": "Psychic",
+    "resistance": null,
+    "retreatCost": 1,
+    "ruleBox": "ex",
+    "prizes": 2,
+    "abilities": [
+      {
+        "id": "tera-bench",
+        "name": "Tera",
+        "trigger": "passive",
+        "summary": "Prevents all attack damage dealt to this Pokémon while on the Bench."
+      }
+    ],
+    "attacks": [
+      {
+        "id": "shinobi-blade",
+        "name": "Shinobi Blade",
+        "cost": [
+          "W"
+        ],
+        "baseDamage": 170,
+        "damageModifier": "",
+        "summary": "Deals 170; you may search deck for 1 card into hand."
+      },
+      {
+        "id": "mirage-barrage",
+        "name": "Mirage Barrage",
+        "cost": [
+          "W",
+          "C",
+          "C"
+        ],
+        "baseDamage": 0,
+        "damageModifier": "",
+        "summary": "Discard 2 Energy from self; deal 120 damage to 2 of opponent's Pokémon."
+      }
+    ]
+  },
+  {
+    "id": "PRE-35",
+    "set": "PRE",
+    "number": "35",
+    "name": "Duskull",
+    "supertype": "Pokemon",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/PRE/35",
+    "tags": [],
+    "stage": "Basic",
+    "hp": 60,
+    "energyType": "Psychic",
+    "weakness": "Darkness",
+    "resistance": "Fighting",
+    "retreatCost": 1,
+    "ruleBox": "none",
+    "prizes": 1,
+    "abilities": [],
+    "attacks": [
+      {
+        "id": "come-and-get-you",
+        "name": "Come and Get You",
+        "cost": [
+          "P"
+        ],
+        "baseDamage": 0,
+        "damageModifier": "",
+        "summary": "Put up to 3 Duskull from discard onto your Bench."
+      },
+      {
+        "id": "mumble",
+        "name": "Mumble",
+        "cost": [
+          "P",
+          "P"
+        ],
+        "baseDamage": 30,
+        "damageModifier": "",
+        "summary": "Deals 30 damage."
+      }
+    ]
+  },
+  {
+    "id": "PRE-36",
+    "set": "PRE",
+    "number": "36",
+    "name": "Dusclops",
+    "supertype": "Pokemon",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/PRE/36",
+    "tags": [],
+    "stage": "Stage1",
+    "evolvesFrom": "Duskull",
+    "hp": 90,
+    "energyType": "Psychic",
+    "weakness": "Darkness",
+    "resistance": "Fighting",
+    "retreatCost": 2,
+    "ruleBox": "none",
+    "prizes": 1,
+    "abilities": [
+      {
+        "id": "cursed-blast",
+        "name": "Cursed Blast",
+        "trigger": "activated",
+        "summary": "Place 5 (Dusclops) or 13 (Dusknoir) damage counters on 1 opponent's Pokémon, then this Pokémon is Knocked Out."
+      }
+    ],
+    "attacks": [
+      {
+        "id": "will-o-wisp",
+        "name": "Will-O-Wisp",
+        "cost": [
+          "P",
+          "P"
+        ],
+        "baseDamage": 50,
+        "damageModifier": "",
+        "summary": "Deals 50 damage."
+      }
+    ]
+  },
+  {
+    "id": "PRE-37",
+    "set": "PRE",
+    "number": "37",
+    "name": "Dusknoir",
+    "supertype": "Pokemon",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/PRE/37",
+    "tags": [],
+    "stage": "Stage2",
+    "evolvesFrom": "Dusclops",
+    "hp": 160,
+    "energyType": "Psychic",
+    "weakness": "Darkness",
+    "resistance": "Fighting",
+    "retreatCost": 3,
+    "ruleBox": "none",
+    "prizes": 1,
+    "abilities": [
+      {
+        "id": "cursed-blast",
+        "name": "Cursed Blast",
+        "trigger": "activated",
+        "summary": "Place 5 (Dusclops) or 13 (Dusknoir) damage counters on 1 opponent's Pokémon, then this Pokémon is Knocked Out."
+      }
+    ],
+    "attacks": [
+      {
+        "id": "shadow-bind",
+        "name": "Shadow Bind",
+        "cost": [
+          "P",
+          "P",
+          "C"
+        ],
+        "baseDamage": 150,
+        "damageModifier": "",
+        "summary": "Deals 150; defending Pokémon can't retreat on opponent's next turn."
+      }
+    ]
+  },
+  {
+    "id": "ASC-46",
+    "set": "ASC",
+    "number": "46",
+    "name": "Snorunt",
+    "supertype": "Pokemon",
+    "regulationMark": "I",
+    "source": "https://limitlesstcg.com/cards/ASC/46",
+    "tags": [],
+    "stage": "Basic",
+    "hp": 70,
+    "energyType": "Water",
+    "weakness": "Metal",
+    "resistance": null,
+    "retreatCost": 1,
+    "ruleBox": "none",
+    "prizes": 1,
+    "abilities": [],
+    "attacks": [
+      {
+        "id": "chilly",
+        "name": "Chilly",
+        "cost": [
+          "W"
+        ],
+        "baseDamage": 10,
+        "damageModifier": "",
+        "summary": "Deals 10 damage."
+      }
+    ]
+  },
+  {
+    "id": "ASC-47",
+    "set": "ASC",
+    "number": "47",
+    "name": "Mega Froslass ex",
+    "supertype": "Pokemon",
+    "regulationMark": "I",
+    "source": "https://limitlesstcg.com/cards/ASC/47",
+    "tags": [],
+    "stage": "Stage1",
+    "evolvesFrom": "Snorunt",
+    "hp": 310,
+    "energyType": "Water",
+    "weakness": "Metal",
+    "resistance": null,
+    "retreatCost": 1,
+    "ruleBox": "mega-ex",
+    "prizes": 3,
+    "abilities": [],
+    "attacks": [
+      {
+        "id": "resentful-refrain",
+        "name": "Resentful Refrain",
+        "cost": [
+          "W"
+        ],
+        "baseDamage": 50,
+        "damageModifier": "×",
+        "summary": "Deals 50 × each card in opponent's hand."
+      },
+      {
+        "id": "absolute-snow",
+        "name": "Absolute Snow",
+        "cost": [
+          "W",
+          "C",
+          "C"
+        ],
+        "baseDamage": 150,
+        "damageModifier": "",
+        "summary": "Deals 150; opponent's Active becomes Asleep."
+      }
+    ]
+  },
+  {
+    "id": "POR-20",
+    "set": "POR",
+    "number": "20",
+    "name": "Staryu",
+    "supertype": "Pokemon",
+    "regulationMark": "J",
+    "source": "https://limitlesstcg.com/cards/POR/20",
+    "tags": [],
+    "stage": "Basic",
+    "hp": 70,
+    "energyType": "Water",
+    "weakness": "Lightning",
+    "resistance": null,
+    "retreatCost": 1,
+    "ruleBox": "none",
+    "prizes": 1,
+    "abilities": [],
+    "attacks": [
+      {
+        "id": "water-gun",
+        "name": "Water Gun",
+        "cost": [
+          "W"
+        ],
+        "baseDamage": 20,
+        "damageModifier": "",
+        "summary": "Deals 20 damage."
+      }
+    ]
+  },
+  {
+    "id": "POR-21",
+    "set": "POR",
+    "number": "21",
+    "name": "Mega Starmie ex",
+    "supertype": "Pokemon",
+    "regulationMark": "J",
+    "source": "https://limitlesstcg.com/cards/POR/21",
+    "tags": [],
+    "stage": "Stage1",
+    "evolvesFrom": "Staryu",
+    "hp": 330,
+    "energyType": "Water",
+    "weakness": "Lightning",
+    "resistance": null,
+    "retreatCost": 2,
+    "ruleBox": "mega-ex",
+    "prizes": 3,
+    "abilities": [],
+    "attacks": [
+      {
+        "id": "jetting-blow",
+        "name": "Jetting Blow",
+        "cost": [
+          "W"
+        ],
+        "baseDamage": 120,
+        "damageModifier": "",
+        "summary": "Deals 120 to Active and 50 to 1 of opponent's Benched Pokémon."
+      },
+      {
+        "id": "nebula-beam",
+        "name": "Nebula Beam",
+        "cost": [
+          "C",
+          "C",
+          "C"
+        ],
+        "baseDamage": 210,
+        "damageModifier": "",
+        "summary": "Deals 210; ignores Weakness, Resistance, and defender effects.",
+        "ignoreResistance": true,
+        "ignoreWeakness": true,
+        "ignoreDefenderEffects": true
+      }
+    ]
+  },
+  {
+    "id": "SSP-76",
+    "set": "SSP",
+    "number": "76",
+    "name": "Latias ex",
+    "supertype": "Pokemon",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/SSP/76",
+    "tags": [],
+    "stage": "Basic",
+    "hp": 210,
+    "energyType": "Psychic",
+    "weakness": "Darkness",
+    "resistance": "Fighting",
+    "retreatCost": 2,
+    "ruleBox": "ex",
+    "prizes": 2,
+    "abilities": [
+      {
+        "id": "skyliner",
+        "name": "Skyliner",
+        "trigger": "passive",
+        "summary": "Your Basic Pokémon in play have 0 Retreat Cost."
+      }
+    ],
+    "attacks": [
+      {
+        "id": "eon-blade",
+        "name": "Eon Blade",
+        "cost": [
+          "P",
+          "P",
+          "C"
+        ],
+        "baseDamage": 200,
+        "damageModifier": "",
+        "summary": "Deals 200; this Pokémon cannot attack on your next turn."
+      }
+    ]
+  },
+  {
+    "id": "WHT-84",
+    "set": "WHT",
+    "number": "84",
+    "name": "Hilda",
+    "supertype": "Trainer",
+    "regulationMark": "I",
+    "source": "https://limitlesstcg.com/cards/WHT/84",
+    "tags": [],
+    "trainerSubtype": "Supporter",
+    "trainerEffectId": "hilda",
+    "summary": "Search deck for 1 Evolution Pokémon and 1 Energy card into hand."
+  },
+  {
+    "id": "CRI-76",
+    "set": "CRI",
+    "number": "76",
+    "name": "AZ's Tranquility",
+    "supertype": "Trainer",
+    "regulationMark": "J",
+    "source": "https://limitlesstcg.com/cards/CRI/76",
+    "tags": [],
+    "trainerSubtype": "Supporter",
+    "trainerEffectId": "azs-tranquility",
+    "summary": "Switch your Active with a Benched Pokémon; if a Pokémon ex moved to Bench, heal 80 from it."
+  },
+  {
+    "id": "DRI-176",
+    "set": "DRI",
+    "number": "176",
+    "name": "Team Rocket's Petrel",
+    "supertype": "Trainer",
+    "regulationMark": "I",
+    "source": "https://limitlesstcg.com/cards/DRI/176",
+    "tags": [
+      "team-rocket"
+    ],
+    "trainerSubtype": "Supporter",
+    "trainerEffectId": "team-rockets-petrel",
+    "summary": "Search deck for any Trainer card and put it into your hand."
+  },
+  {
+    "id": "SFA-57",
+    "set": "SFA",
+    "number": "57",
+    "name": "Colress's Tenacity",
+    "supertype": "Trainer",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/SFA/57",
+    "tags": [],
+    "trainerSubtype": "Supporter",
+    "trainerEffectId": "colresss-tenacity",
+    "summary": "Search deck for 1 Stadium and 1 Energy card into hand."
+  },
+  {
+    "id": "TEF-160",
+    "set": "TEF",
+    "number": "160",
+    "name": "Salvatore",
+    "supertype": "Trainer",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/TEF/160",
+    "tags": [],
+    "trainerSubtype": "Supporter",
+    "trainerEffectId": "salvatore",
+    "summary": "Search deck for an Evolution with no Abilities and evolve 1 of your Pokémon (even on turn played)."
+  },
+  {
+    "id": "MEG-125",
+    "set": "MEG",
+    "number": "125",
+    "name": "Rare Candy",
+    "supertype": "Trainer",
+    "regulationMark": "I",
+    "source": "https://limitlesstcg.com/cards/MEG/125",
+    "tags": [],
+    "trainerSubtype": "Item",
+    "trainerEffectId": "rare-candy",
+    "summary": "Evolve a Basic Pokémon directly to its Stage 2 from hand (not on Turn 1 or turn played)."
+  },
+  {
+    "id": "CRI-82",
+    "set": "CRI",
+    "number": "82",
+    "name": "Special Red Card",
+    "supertype": "Trainer",
+    "regulationMark": "J",
+    "source": "https://limitlesstcg.com/cards/CRI/82",
+    "tags": [],
+    "trainerSubtype": "Item",
+    "trainerEffectId": "special-red-card",
+    "summary": "Only if opponent has 3 or fewer Prizes left: opponent shuffles hand to bottom of deck and draws 3."
+  },
+  {
+    "id": "MEG-130",
+    "set": "MEG",
+    "number": "130",
+    "name": "Switch",
+    "supertype": "Trainer",
+    "regulationMark": "I",
+    "source": "https://limitlesstcg.com/cards/MEG/130",
+    "tags": [],
+    "trainerSubtype": "Item",
+    "trainerEffectId": "switch",
+    "summary": "Switch your Active Pokémon with 1 of your Benched Pokémon."
+  },
+  {
+    "id": "SSP-177",
+    "set": "SSP",
+    "number": "177",
+    "name": "Gravity Mountain",
+    "supertype": "Trainer",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/SSP/177",
+    "tags": [],
+    "trainerSubtype": "Stadium",
+    "trainerEffectId": "gravity-mountain",
+    "summary": "Stadium: all Stage 2 Pokémon in play get -30 max HP."
+  },
+  {
+    "id": "SCR-136",
+    "set": "SCR",
+    "number": "136",
+    "name": "Grand Tree",
+    "supertype": "Trainer",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/SCR/136",
+    "tags": [
+      "ace-spec"
+    ],
+    "trainerSubtype": "Stadium",
+    "trainerEffectId": "grand-tree",
+    "summary": "ACE SPEC Stadium: once per turn, evolve a Basic to Stage 1 from deck, then optionally to Stage 2 from deck."
+  },
+  {
+    "id": "MEE-11",
+    "set": "MEE",
+    "number": "11",
+    "name": "Water Energy",
+    "supertype": "Energy",
+    "source": "https://limitlesstcg.com/cards/MEE/11",
+    "tags": [],
+    "energySubtype": "Basic",
+    "provides": "Water",
+    "summary": "Provides 1 Water Energy."
+  },
+  {
+    "id": "WHT-86",
+    "set": "WHT",
+    "number": "86",
+    "name": "Ignition Energy",
+    "supertype": "Energy",
+    "regulationMark": "I",
+    "source": "https://limitlesstcg.com/cards/WHT/86",
+    "tags": [],
+    "energySubtype": "Special",
+    "provides": "Colorless",
+    "specialEnergyId": "ignition-energy",
+    "summary": "Provides 1 Colorless (or 3 Colorless on an Evolution Pokémon). Discarded at end of your turn."
+  },
+  {
+    "id": "CRI-84",
+    "set": "CRI",
+    "number": "84",
+    "name": "Bubbly Water Energy",
+    "supertype": "Energy",
+    "regulationMark": "J",
+    "source": "https://limitlesstcg.com/cards/CRI/84",
+    "tags": [],
+    "energySubtype": "Special",
+    "provides": "Water",
+    "specialEnergyId": "bubbly-water-energy",
+    "summary": "Provides 1 Water Energy. Attached Water Pokémon recovers from and is immune to Special Conditions."
   },
   {
     "id": "JTG-97",
@@ -843,19 +1472,6 @@ export const CARDS_LIST: CardDef[] = [
     "summary": "ACE SPEC. Discard 3 other cards from hand; search deck for 1 Item, 1 Tool, 1 Supporter, and 1 Stadium."
   },
   {
-    "id": "CRI-82",
-    "set": "CRI",
-    "number": "82",
-    "name": "Special Red Card",
-    "supertype": "Trainer",
-    "regulationMark": "J",
-    "source": "https://limitlesstcg.com/cards/CRI/82",
-    "tags": [],
-    "trainerSubtype": "Item",
-    "trainerEffectId": "special-red-card",
-    "summary": "Only if opponent has 3 or fewer Prizes left: opponent shuffles hand to bottom of deck and draws 3."
-  },
-  {
     "id": "PRE-95",
     "set": "PRE",
     "number": "95",
@@ -899,17 +1515,506 @@ export const CARDS_LIST: CardDef[] = [
     "summary": "Stadium: N's Pokémon in play have 0 Retreat Cost."
   },
   {
-    "id": "SSP-177",
-    "set": "SSP",
-    "number": "177",
-    "name": "Gravity Mountain",
+    "id": "SCR-57",
+    "set": "SCR",
+    "number": "57",
+    "name": "Slowpoke",
+    "supertype": "Pokemon",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/SCR/57",
+    "tags": [],
+    "stage": "Basic",
+    "hp": 80,
+    "energyType": "Psychic",
+    "weakness": "Darkness",
+    "resistance": "Fighting",
+    "retreatCost": 2,
+    "ruleBox": "none",
+    "prizes": 1,
+    "abilities": [],
+    "attacks": [
+      {
+        "id": "dangle-tail",
+        "name": "Dangle Tail",
+        "cost": [
+          "C"
+        ],
+        "baseDamage": 0,
+        "damageModifier": "",
+        "summary": "Return 1 Pokémon from your discard pile to hand."
+      },
+      {
+        "id": "tackle",
+        "name": "Tackle",
+        "cost": [
+          "P",
+          "C"
+        ],
+        "baseDamage": 30,
+        "damageModifier": "",
+        "summary": "Deals 30 damage."
+      }
+    ]
+  },
+  {
+    "id": "SCR-58",
+    "set": "SCR",
+    "number": "58",
+    "name": "Slowking",
+    "supertype": "Pokemon",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/SCR/58",
+    "tags": [],
+    "stage": "Stage1",
+    "evolvesFrom": "Slowpoke",
+    "hp": 120,
+    "energyType": "Psychic",
+    "weakness": "Darkness",
+    "resistance": "Fighting",
+    "retreatCost": 3,
+    "ruleBox": "none",
+    "prizes": 1,
+    "abilities": [],
+    "attacks": [
+      {
+        "id": "seek-inspiration",
+        "name": "Seek Inspiration",
+        "cost": [
+          "P",
+          "C"
+        ],
+        "baseDamage": 0,
+        "damageModifier": "",
+        "summary": "Discard top card of deck; if non-Rule-Box Pokémon, copy and use 1 of its attacks."
+      },
+      {
+        "id": "super-psy-bolt",
+        "name": "Super Psy Bolt",
+        "cost": [
+          "P",
+          "P",
+          "C"
+        ],
+        "baseDamage": 120,
+        "damageModifier": "",
+        "summary": "Deals 120 damage."
+      }
+    ]
+  },
+  {
+    "id": "MEG-104",
+    "set": "MEG",
+    "number": "104",
+    "name": "Mega Kangaskhan ex",
+    "supertype": "Pokemon",
+    "regulationMark": "I",
+    "source": "https://limitlesstcg.com/cards/MEG/104",
+    "tags": [],
+    "stage": "Basic",
+    "hp": 300,
+    "energyType": "Colorless",
+    "weakness": "Fighting",
+    "resistance": null,
+    "retreatCost": 3,
+    "ruleBox": "mega-ex",
+    "prizes": 3,
+    "abilities": [
+      {
+        "id": "run-errand",
+        "name": "Run Errand",
+        "trigger": "activated",
+        "summary": "Once per turn while Active, draw 2 cards (1 Run Errand per turn).",
+        "oncePerTurnTag": "run-errand"
+      }
+    ],
+    "attacks": [
+      {
+        "id": "rapid-fire-combo",
+        "name": "Rapid-Fire Combo",
+        "cost": [
+          "C",
+          "C",
+          "C"
+        ],
+        "baseDamage": 200,
+        "damageModifier": "+",
+        "summary": "Deals 200 + 50 per coin heads until tails."
+      }
+    ]
+  },
+  {
+    "id": "SFA-47",
+    "set": "SFA",
+    "number": "47",
+    "name": "Kyurem",
+    "supertype": "Pokemon",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/SFA/47",
+    "tags": [],
+    "stage": "Basic",
+    "hp": 130,
+    "energyType": "Dragon",
+    "weakness": null,
+    "resistance": null,
+    "retreatCost": 2,
+    "ruleBox": "none",
+    "prizes": 1,
+    "abilities": [
+      {
+        "id": "plasma-bane",
+        "name": "Plasma Bane",
+        "trigger": "passive",
+        "summary": "If opponent has any Colress card in discard, Trifrost costs only 1 Colorless Energy."
+      }
+    ],
+    "attacks": [
+      {
+        "id": "trifrost",
+        "name": "Trifrost",
+        "cost": [
+          "W",
+          "W",
+          "M",
+          "M",
+          "C"
+        ],
+        "baseDamage": 0,
+        "damageModifier": "",
+        "summary": "Discard all Energy from self; deal 110 damage to up to 3 of opponent's Pokémon."
+      }
+    ]
+  },
+  {
+    "id": "CRI-61",
+    "set": "CRI",
+    "number": "61",
+    "name": "Metagross",
+    "supertype": "Pokemon",
+    "regulationMark": "J",
+    "source": "https://limitlesstcg.com/cards/CRI/61",
+    "tags": [],
+    "stage": "Stage2",
+    "evolvesFrom": "Metang",
+    "hp": 180,
+    "energyType": "Metal",
+    "weakness": "Fire",
+    "resistance": "Grass",
+    "retreatCost": 3,
+    "ruleBox": "none",
+    "prizes": 1,
+    "abilities": [],
+    "attacks": [
+      {
+        "id": "bounce-back",
+        "name": "Bounce Back",
+        "cost": [
+          "M"
+        ],
+        "baseDamage": 60,
+        "damageModifier": "",
+        "summary": "Deals 60; opponent switches their Active with a Benched Pokémon of their choice."
+      },
+      {
+        "id": "metallic-hammer",
+        "name": "Metallic Hammer",
+        "cost": [
+          "M",
+          "M",
+          "M",
+          "C"
+        ],
+        "baseDamage": 150,
+        "damageModifier": "+",
+        "summary": "Deals 150; you may discard 3 Metal Energy from this Pokémon for +150 damage."
+      }
+    ]
+  },
+  {
+    "id": "PBL-41",
+    "set": "PBL",
+    "number": "41",
+    "name": "Annihilape",
+    "supertype": "Pokemon",
+    "regulationMark": "J",
+    "source": "https://limitlesstcg.com/cards/PBL/41",
+    "tags": [],
+    "stage": "Stage2",
+    "evolvesFrom": "Primeape",
+    "hp": 150,
+    "energyType": "Psychic",
+    "weakness": "Darkness",
+    "resistance": "Fighting",
+    "retreatCost": 2,
+    "ruleBox": "none",
+    "prizes": 1,
+    "abilities": [
+      {
+        "id": "durable-body",
+        "name": "Durable Body",
+        "trigger": "passive",
+        "summary": "If Knocked Out by attack damage, flip a coin; heads leaves this Pokémon at 10 HP."
+      }
+    ],
+    "attacks": [
+      {
+        "id": "ghostly-blow",
+        "name": "Ghostly Blow",
+        "cost": [
+          "P",
+          "P"
+        ],
+        "baseDamage": 100,
+        "damageModifier": "",
+        "summary": "Deals 100 and places 5 damage counters on 1 of opponent's Benched Pokémon."
+      }
+    ]
+  },
+  {
+    "id": "POR-52",
+    "set": "POR",
+    "number": "52",
+    "name": "Drapion",
+    "supertype": "Pokemon",
+    "regulationMark": "J",
+    "source": "https://limitlesstcg.com/cards/POR/52",
+    "tags": [],
+    "stage": "Stage1",
+    "evolvesFrom": "Skorupi",
+    "hp": 140,
+    "energyType": "Darkness",
+    "weakness": "Fighting",
+    "resistance": null,
+    "retreatCost": 3,
+    "ruleBox": "none",
+    "prizes": 1,
+    "abilities": [],
+    "attacks": [
+      {
+        "id": "wrack-down",
+        "name": "Wrack Down",
+        "cost": [
+          "D",
+          "D"
+        ],
+        "baseDamage": 60,
+        "damageModifier": "",
+        "summary": "Deals 60 damage."
+      },
+      {
+        "id": "hazardous-tail",
+        "name": "Hazardous Tail",
+        "cost": [
+          "D",
+          "D",
+          "D"
+        ],
+        "baseDamage": 100,
+        "damageModifier": "",
+        "summary": "Deals 100, takes 70 self-damage; opponent's Active is Paralyzed and Poisoned."
+      }
+    ]
+  },
+  {
+    "id": "JTG-56",
+    "set": "JTG",
+    "number": "56",
+    "name": "Lillie's Clefairy ex",
+    "supertype": "Pokemon",
+    "regulationMark": "I",
+    "source": "https://limitlesstcg.com/cards/JTG/56",
+    "tags": [
+      "lillies"
+    ],
+    "stage": "Basic",
+    "hp": 190,
+    "energyType": "Psychic",
+    "weakness": "Metal",
+    "resistance": null,
+    "retreatCost": 1,
+    "ruleBox": "ex",
+    "prizes": 2,
+    "abilities": [
+      {
+        "id": "fairy-zone",
+        "name": "Fairy Zone",
+        "trigger": "passive",
+        "summary": "Opponent's Dragon Pokémon in play are Weak to Psychic (×2)."
+      }
+    ],
+    "attacks": [
+      {
+        "id": "full-moon-rondo",
+        "name": "Full Moon Rondo",
+        "cost": [
+          "P",
+          "C"
+        ],
+        "baseDamage": 20,
+        "damageModifier": "+",
+        "summary": "Deals 20 + 20 for each Benched Pokémon on both sides."
+      }
+    ]
+  },
+  {
+    "id": "DRI-78",
+    "set": "DRI",
+    "number": "78",
+    "name": "Zeraora",
+    "supertype": "Pokemon",
+    "regulationMark": "I",
+    "source": "https://limitlesstcg.com/cards/DRI/78",
+    "tags": [],
+    "stage": "Basic",
+    "hp": 100,
+    "energyType": "Lightning",
+    "weakness": "Fighting",
+    "resistance": null,
+    "retreatCost": 1,
+    "ruleBox": "none",
+    "prizes": 1,
+    "abilities": [],
+    "attacks": [
+      {
+        "id": "scratch",
+        "name": "Scratch",
+        "cost": [
+          "C"
+        ],
+        "baseDamage": 20,
+        "damageModifier": "",
+        "summary": "Deals 20 damage."
+      },
+      {
+        "id": "thunder-raid",
+        "name": "Thunder Raid",
+        "cost": [
+          "L",
+          "L",
+          "L"
+        ],
+        "baseDamage": 0,
+        "damageModifier": "",
+        "summary": "Discard all Energy from self; deal 210 damage to 1 of opponent's Benched Pokémon ex."
+      }
+    ]
+  },
+  {
+    "id": "30C-66",
+    "set": "30C",
+    "number": "66",
+    "name": "Mew ex",
+    "supertype": "Pokemon",
+    "regulationMark": "J",
+    "source": "https://limitlesstcg.com/cards/30C/66",
+    "tags": [],
+    "stage": "Basic",
+    "hp": 160,
+    "energyType": "Psychic",
+    "weakness": "Darkness",
+    "resistance": "Fighting",
+    "retreatCost": 0,
+    "ruleBox": "ex",
+    "prizes": 2,
+    "abilities": [
+      {
+        "id": "memory-helix",
+        "name": "Memory Helix",
+        "trigger": "activated",
+        "summary": "Use an affordable attack of any of your Benched Pokémon (ends your turn)."
+      }
+    ],
+    "attacks": [
+      {
+        "id": "teleportation-burst",
+        "name": "Teleportation Burst",
+        "cost": [
+          "P"
+        ],
+        "baseDamage": 30,
+        "damageModifier": "",
+        "summary": "Deals 30; you may switch this Pokémon with 1 of your Benched Pokémon."
+      }
+    ]
+  },
+  {
+    "id": "TEF-145",
+    "set": "TEF",
+    "number": "145",
+    "name": "Ciphermaniac's Codebreaking",
     "supertype": "Trainer",
     "regulationMark": "H",
-    "source": "https://limitlesstcg.com/cards/SSP/177",
+    "source": "https://limitlesstcg.com/cards/TEF/145",
+    "tags": [],
+    "trainerSubtype": "Supporter",
+    "trainerEffectId": "ciphermaniacs-codebreaking",
+    "summary": "Search deck for 2 cards, shuffle deck, and put them on top of deck in order."
+  },
+  {
+    "id": "PFL-94",
+    "set": "PFL",
+    "number": "94",
+    "name": "Wondrous Patch",
+    "supertype": "Trainer",
+    "regulationMark": "I",
+    "source": "https://limitlesstcg.com/cards/PFL/94",
+    "tags": [],
+    "trainerSubtype": "Item",
+    "trainerEffectId": "wondrous-patch",
+    "summary": "Attach 1 Basic Psychic Energy from discard to a Benched Psychic Pokémon."
+  },
+  {
+    "id": "SFA-63",
+    "set": "SFA",
+    "number": "63",
+    "name": "Powerglass",
+    "supertype": "Trainer",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/SFA/63",
+    "tags": [],
+    "trainerSubtype": "Tool",
+    "trainerEffectId": "powerglass",
+    "summary": "Tool: at end of turn after attacking, if attached Pokémon is Active, attach 1 Basic Energy from discard to it."
+  },
+  {
+    "id": "SFA-54",
+    "set": "SFA",
+    "number": "54",
+    "name": "Academy at Night",
+    "supertype": "Trainer",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/SFA/54",
     "tags": [],
     "trainerSubtype": "Stadium",
-    "trainerEffectId": "gravity-mountain",
-    "summary": "Stadium: all Stage 2 Pokémon in play get -30 max HP."
+    "trainerEffectId": "academy-at-night",
+    "summary": "Stadium: once per turn, put 1 card from your hand onto the top of your deck."
+  },
+  {
+    "id": "POR-88",
+    "set": "POR",
+    "number": "88",
+    "name": "Telepathic Psychic Energy",
+    "supertype": "Energy",
+    "regulationMark": "J",
+    "source": "https://limitlesstcg.com/cards/POR/88",
+    "tags": [],
+    "energySubtype": "Special",
+    "provides": "Psychic",
+    "specialEnergyId": "telepathic-psychic-energy",
+    "summary": "Provides 1 Psychic Energy. When attached from hand to a Psychic Pokémon, bench up to 2 Basic Psychic Pokémon from deck."
+  },
+  {
+    "id": "TWM-166",
+    "set": "TWM",
+    "number": "166",
+    "name": "Boomerang Energy",
+    "supertype": "Energy",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/TWM/166",
+    "tags": [],
+    "energySubtype": "Special",
+    "provides": "Colorless",
+    "specialEnergyId": "boomerang-energy",
+    "summary": "Provides 1 Colorless Energy. Reattaches from discard if discarded by an attack effect of the attached Pokémon."
   },
   {
     "id": "DRI-102",
@@ -1181,34 +2286,6 @@ export const CARDS_LIST: CardDef[] = [
     ]
   },
   {
-    "id": "DRI-176",
-    "set": "DRI",
-    "number": "176",
-    "name": "Team Rocket's Petrel",
-    "supertype": "Trainer",
-    "regulationMark": "I",
-    "source": "https://limitlesstcg.com/cards/DRI/176",
-    "tags": [
-      "team-rocket"
-    ],
-    "trainerSubtype": "Supporter",
-    "trainerEffectId": "team-rockets-petrel",
-    "summary": "Search deck for any Trainer card and put it into your hand."
-  },
-  {
-    "id": "WHT-84",
-    "set": "WHT",
-    "number": "84",
-    "name": "Hilda",
-    "supertype": "Trainer",
-    "regulationMark": "I",
-    "source": "https://limitlesstcg.com/cards/WHT/84",
-    "tags": [],
-    "trainerSubtype": "Supporter",
-    "trainerEffectId": "hilda",
-    "summary": "Search deck for 1 Evolution Pokémon and 1 Energy card into hand."
-  },
-  {
     "id": "MEG-116",
     "set": "MEG",
     "number": "116",
@@ -1233,32 +2310,6 @@ export const CARDS_LIST: CardDef[] = [
     "trainerSubtype": "Item",
     "trainerEffectId": "premium-power-pro",
     "summary": "Your Fighting Pokémon's attacks deal +30 damage to opponent's Active this turn."
-  },
-  {
-    "id": "MEG-130",
-    "set": "MEG",
-    "number": "130",
-    "name": "Switch",
-    "supertype": "Trainer",
-    "regulationMark": "I",
-    "source": "https://limitlesstcg.com/cards/MEG/130",
-    "tags": [],
-    "trainerSubtype": "Item",
-    "trainerEffectId": "switch",
-    "summary": "Switch your Active Pokémon with 1 of your Benched Pokémon."
-  },
-  {
-    "id": "MEG-125",
-    "set": "MEG",
-    "number": "125",
-    "name": "Rare Candy",
-    "supertype": "Trainer",
-    "regulationMark": "I",
-    "source": "https://limitlesstcg.com/cards/MEG/125",
-    "tags": [],
-    "trainerSubtype": "Item",
-    "trainerEffectId": "rare-candy",
-    "summary": "Evolve a Basic Pokémon directly to its Stage 2 from hand (not on Turn 1 or turn played)."
   },
   {
     "id": "DRI-162",
@@ -1609,6 +2660,380 @@ export const CARDS_LIST: CardDef[] = [
     "summary": "Tool: if attached Pokémon has no Rule Box, its attacks deal +30 damage to opponent's Active Pokémon ex."
   },
   {
+    "id": "TWM-25",
+    "set": "TWM",
+    "number": "25",
+    "name": "Teal Mask Ogerpon ex",
+    "supertype": "Pokemon",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/TWM/25",
+    "tags": [
+      "tera"
+    ],
+    "stage": "Basic",
+    "hp": 210,
+    "energyType": "Grass",
+    "weakness": "Fire",
+    "resistance": null,
+    "retreatCost": 1,
+    "ruleBox": "ex",
+    "prizes": 2,
+    "abilities": [
+      {
+        "id": "tera-bench",
+        "name": "Tera",
+        "trigger": "passive",
+        "summary": "Prevents all attack damage dealt to this Pokémon while on the Bench."
+      },
+      {
+        "id": "teal-dance",
+        "name": "Teal Dance",
+        "trigger": "activated",
+        "summary": "Once per turn, attach a Basic Grass Energy from hand to this Pokémon and draw 1 card."
+      }
+    ],
+    "attacks": [
+      {
+        "id": "myriad-leaf-shower",
+        "name": "Myriad Leaf Shower",
+        "cost": [
+          "G",
+          "G",
+          "G"
+        ],
+        "baseDamage": 30,
+        "damageModifier": "+",
+        "summary": "Deals 30 + 30 for each Energy attached to both Active Pokémon."
+      }
+    ]
+  },
+  {
+    "id": "TEF-25",
+    "set": "TEF",
+    "number": "25",
+    "name": "Iron Leaves ex",
+    "supertype": "Pokemon",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/TEF/25",
+    "tags": [
+      "future"
+    ],
+    "stage": "Basic",
+    "hp": 220,
+    "energyType": "Grass",
+    "weakness": "Fire",
+    "resistance": null,
+    "retreatCost": 1,
+    "ruleBox": "ex",
+    "prizes": 2,
+    "abilities": [
+      {
+        "id": "rapid-vernier",
+        "name": "Rapid Vernier",
+        "trigger": "on-bench-from-hand",
+        "summary": "When benched from hand, may switch to Active and move any Energy from other Pokémon to this Pokémon."
+      }
+    ],
+    "attacks": [
+      {
+        "id": "prism-edge",
+        "name": "Prism Edge",
+        "cost": [
+          "G",
+          "G",
+          "C"
+        ],
+        "baseDamage": 180,
+        "damageModifier": "",
+        "summary": "Deals 180; this Pokémon cannot attack on your next turn."
+      }
+    ]
+  },
+  {
+    "id": "SSP-111",
+    "set": "SSP",
+    "number": "111",
+    "name": "Passimian",
+    "supertype": "Pokemon",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/SSP/111",
+    "tags": [],
+    "stage": "Basic",
+    "hp": 110,
+    "energyType": "Fighting",
+    "weakness": "Psychic",
+    "resistance": null,
+    "retreatCost": 1,
+    "ruleBox": "none",
+    "prizes": 1,
+    "abilities": [],
+    "attacks": [
+      {
+        "id": "coordinated-throwing",
+        "name": "Coordinated Throwing",
+        "cost": [
+          "F",
+          "C"
+        ],
+        "baseDamage": 20,
+        "damageModifier": "×",
+        "summary": "Deals 20 × each of your Basic Pokémon in play."
+      }
+    ]
+  },
+  {
+    "id": "SSP-56",
+    "set": "SSP",
+    "number": "56",
+    "name": "Chien-Pao",
+    "supertype": "Pokemon",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/SSP/56",
+    "tags": [],
+    "stage": "Basic",
+    "hp": 120,
+    "energyType": "Water",
+    "weakness": "Metal",
+    "resistance": null,
+    "retreatCost": 1,
+    "ruleBox": "none",
+    "prizes": 1,
+    "abilities": [
+      {
+        "id": "snow-sink",
+        "name": "Snow Sink",
+        "trigger": "on-bench-from-hand",
+        "summary": "When benched from hand, you may discard a Stadium in play."
+      }
+    ],
+    "attacks": [
+      {
+        "id": "icicle-loop",
+        "name": "Icicle Loop",
+        "cost": [
+          "W",
+          "W",
+          "C"
+        ],
+        "baseDamage": 120,
+        "damageModifier": "",
+        "summary": "Deals 120; return 1 Energy attached to this Pokémon to your hand."
+      }
+    ]
+  },
+  {
+    "id": "TWM-64",
+    "set": "TWM",
+    "number": "64",
+    "name": "Wellspring Mask Ogerpon ex",
+    "supertype": "Pokemon",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/TWM/64",
+    "tags": [
+      "tera"
+    ],
+    "stage": "Basic",
+    "hp": 210,
+    "energyType": "Water",
+    "weakness": "Lightning",
+    "resistance": null,
+    "retreatCost": 1,
+    "ruleBox": "ex",
+    "prizes": 2,
+    "abilities": [
+      {
+        "id": "tera-bench",
+        "name": "Tera",
+        "trigger": "passive",
+        "summary": "Prevents all attack damage dealt to this Pokémon while on the Bench."
+      }
+    ],
+    "attacks": [
+      {
+        "id": "sob",
+        "name": "Sob",
+        "cost": [
+          "C"
+        ],
+        "baseDamage": 20,
+        "damageModifier": "",
+        "summary": "Deals 20; defending Pokémon can't retreat on opponent's next turn."
+      },
+      {
+        "id": "torrential-pump",
+        "name": "Torrential Pump",
+        "cost": [
+          "W",
+          "C",
+          "C"
+        ],
+        "baseDamage": 100,
+        "damageModifier": "",
+        "summary": "Deals 100; may shuffle 3 Energy from self to deck to also deal 120 to 1 opponent's Bench."
+      }
+    ]
+  },
+  {
+    "id": "TEF-123",
+    "set": "TEF",
+    "number": "123",
+    "name": "Raging Bolt ex",
+    "supertype": "Pokemon",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/TEF/123",
+    "tags": [],
+    "stage": "Basic",
+    "hp": 240,
+    "energyType": "Dragon",
+    "weakness": null,
+    "resistance": null,
+    "retreatCost": 3,
+    "ruleBox": "ex",
+    "prizes": 2,
+    "abilities": [],
+    "attacks": [
+      {
+        "id": "burst-roar",
+        "name": "Burst Roar",
+        "cost": [
+          "C"
+        ],
+        "baseDamage": 0,
+        "damageModifier": "",
+        "summary": "Discard your hand and draw 6 cards."
+      },
+      {
+        "id": "bellowing-thunder",
+        "name": "Bellowing Thunder",
+        "cost": [
+          "L",
+          "F"
+        ],
+        "baseDamage": 70,
+        "damageModifier": "×",
+        "summary": "Discard any number of Basic Energy from your Pokémon; deals 70 × cards discarded."
+      }
+    ]
+  },
+  {
+    "id": "DLR-88",
+    "set": "DLR",
+    "number": "88",
+    "name": "Talonflame ex",
+    "supertype": "Pokemon",
+    "regulationMark": "J",
+    "source": "https://limitlesstcg.com/cards/DLR/88",
+    "tags": [],
+    "stage": "Stage2",
+    "evolvesFrom": "Fletchling",
+    "hp": 280,
+    "energyType": "Colorless",
+    "weakness": "Lightning",
+    "resistance": "Fighting",
+    "retreatCost": 0,
+    "ruleBox": "ex",
+    "prizes": 2,
+    "abilities": [
+      {
+        "id": "excited-dive",
+        "name": "Excited Dive",
+        "trigger": "from-hand",
+        "summary": "If in hand and you have a Colorless Mega Evolution ex in play, put this Pokémon directly onto your Bench."
+      }
+    ],
+    "attacks": [
+      {
+        "id": "talon-hunt",
+        "name": "Talon Hunt",
+        "cost": [
+          "C",
+          "C"
+        ],
+        "baseDamage": 150,
+        "damageModifier": "",
+        "summary": "Deals 150; search deck for up to 2 cards into hand."
+      }
+    ]
+  },
+  {
+    "id": "MEG-115",
+    "set": "MEG",
+    "number": "115",
+    "name": "Energy Switch",
+    "supertype": "Trainer",
+    "regulationMark": "I",
+    "source": "https://limitlesstcg.com/cards/MEG/115",
+    "tags": [],
+    "trainerSubtype": "Item",
+    "trainerEffectId": "energy-switch",
+    "summary": "Move 1 Basic Energy from 1 of your Pokémon to another of your Pokémon."
+  },
+  {
+    "id": "SCR-135",
+    "set": "SCR",
+    "number": "135",
+    "name": "Glass Trumpet",
+    "supertype": "Trainer",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/SCR/135",
+    "tags": [],
+    "trainerSubtype": "Item",
+    "trainerEffectId": "glass-trumpet",
+    "summary": "Only if you have a Tera Pokémon in play: attach 1 Basic Energy from discard to up to 2 Benched Colorless Pokémon."
+  },
+  {
+    "id": "JTG-151",
+    "set": "JTG",
+    "number": "151",
+    "name": "Lillie's Pearl",
+    "supertype": "Trainer",
+    "regulationMark": "I",
+    "source": "https://limitlesstcg.com/cards/JTG/151",
+    "tags": [
+      "lillies"
+    ],
+    "trainerSubtype": "Tool",
+    "trainerEffectId": "lillies-pearl",
+    "summary": "Tool: if attached Lillie's Pokémon is KO'd by opponent attack damage, they take 1 fewer Prize."
+  },
+  {
+    "id": "SCR-131",
+    "set": "SCR",
+    "number": "131",
+    "name": "Area Zero Underdepths",
+    "supertype": "Trainer",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/SCR/131",
+    "tags": [],
+    "trainerSubtype": "Stadium",
+    "trainerEffectId": "area-zero-underdepths",
+    "summary": "Stadium: players with a Tera Pokémon in play may have up to 8 Benched Pokémon."
+  },
+  {
+    "id": "MEE-9",
+    "set": "MEE",
+    "number": "9",
+    "name": "Grass Energy",
+    "supertype": "Energy",
+    "source": "https://limitlesstcg.com/cards/MEE/9",
+    "tags": [],
+    "energySubtype": "Basic",
+    "provides": "Grass",
+    "summary": "Provides 1 Grass Energy."
+  },
+  {
+    "id": "MEE-12",
+    "set": "MEE",
+    "number": "12",
+    "name": "Lightning Energy",
+    "supertype": "Energy",
+    "source": "https://limitlesstcg.com/cards/MEE/12",
+    "tags": [],
+    "energySubtype": "Basic",
+    "provides": "Lightning",
+    "summary": "Provides 1 Lightning Energy."
+  },
+  {
     "id": "MEG-76",
     "set": "MEG",
     "number": "76",
@@ -1905,54 +3330,6 @@ export const CARDS_LIST: CardDef[] = [
     "summary": "Tool: attached Pokémon has 2 less Retreat Cost."
   },
   {
-    "id": "TWM-25",
-    "set": "TWM",
-    "number": "25",
-    "name": "Teal Mask Ogerpon ex",
-    "supertype": "Pokemon",
-    "regulationMark": "H",
-    "source": "https://limitlesstcg.com/cards/TWM/25",
-    "tags": [
-      "tera"
-    ],
-    "stage": "Basic",
-    "hp": 210,
-    "energyType": "Grass",
-    "weakness": "Fire",
-    "resistance": null,
-    "retreatCost": 1,
-    "ruleBox": "ex",
-    "prizes": 2,
-    "abilities": [
-      {
-        "id": "tera-bench",
-        "name": "Tera",
-        "trigger": "passive",
-        "summary": "Prevents all attack damage dealt to this Pokémon while on the Bench."
-      },
-      {
-        "id": "teal-dance",
-        "name": "Teal Dance",
-        "trigger": "activated",
-        "summary": "Once per turn, attach a Basic Grass Energy from hand to this Pokémon and draw 1 card."
-      }
-    ],
-    "attacks": [
-      {
-        "id": "myriad-leaf-shower",
-        "name": "Myriad Leaf Shower",
-        "cost": [
-          "G",
-          "G",
-          "G"
-        ],
-        "baseDamage": 30,
-        "damageModifier": "+",
-        "summary": "Deals 30 + 30 for each Energy attached to both Active Pokémon."
-      }
-    ]
-  },
-  {
     "id": "MEG-1",
     "set": "MEG",
     "number": "1",
@@ -2236,16 +3613,192 @@ export const CARDS_LIST: CardDef[] = [
     "summary": "Stadium: Grass Pokémon can evolve into Grass Pokémon on the turn played (except Turn 1)."
   },
   {
-    "id": "MEE-9",
-    "set": "MEE",
-    "number": "9",
-    "name": "Grass Energy",
-    "supertype": "Energy",
-    "source": "https://limitlesstcg.com/cards/MEE/9",
+    "id": "MEG-54",
+    "set": "MEG",
+    "number": "54",
+    "name": "Abra",
+    "supertype": "Pokemon",
+    "regulationMark": "I",
+    "source": "https://limitlesstcg.com/cards/MEG/54",
     "tags": [],
-    "energySubtype": "Basic",
-    "provides": "Grass",
-    "summary": "Provides 1 Grass Energy."
+    "stage": "Basic",
+    "hp": 50,
+    "energyType": "Psychic",
+    "weakness": "Darkness",
+    "resistance": "Fighting",
+    "retreatCost": 1,
+    "ruleBox": "none",
+    "prizes": 1,
+    "abilities": [],
+    "attacks": [
+      {
+        "id": "teleportation-attack",
+        "name": "Teleportation Attack",
+        "cost": [
+          "P"
+        ],
+        "baseDamage": 10,
+        "damageModifier": "",
+        "summary": "Deals 10; switch this Pokémon with 1 of your Benched Pokémon."
+      }
+    ]
+  },
+  {
+    "id": "TWM-80",
+    "set": "TWM",
+    "number": "80",
+    "name": "Abra",
+    "supertype": "Pokemon",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/TWM/80",
+    "tags": [],
+    "stage": "Basic",
+    "hp": 40,
+    "energyType": "Psychic",
+    "weakness": "Darkness",
+    "resistance": "Fighting",
+    "retreatCost": 1,
+    "ruleBox": "none",
+    "prizes": 1,
+    "abilities": [
+      {
+        "id": "teleporter",
+        "name": "Teleporter",
+        "trigger": "activated",
+        "summary": "Once per turn while Active, shuffle this Pokémon and attached cards into your deck."
+      }
+    ],
+    "attacks": [
+      {
+        "id": "beam",
+        "name": "Beam",
+        "cost": [
+          "P"
+        ],
+        "baseDamage": 10,
+        "damageModifier": "",
+        "summary": "Deals 10 damage."
+      }
+    ]
+  },
+  {
+    "id": "MEG-55",
+    "set": "MEG",
+    "number": "55",
+    "name": "Kadabra",
+    "supertype": "Pokemon",
+    "regulationMark": "I",
+    "source": "https://limitlesstcg.com/cards/MEG/55",
+    "tags": [],
+    "stage": "Stage1",
+    "evolvesFrom": "Abra",
+    "hp": 80,
+    "energyType": "Psychic",
+    "weakness": "Darkness",
+    "resistance": "Fighting",
+    "retreatCost": 1,
+    "ruleBox": "none",
+    "prizes": 1,
+    "abilities": [
+      {
+        "id": "psychic-draw",
+        "name": "Psychic Draw",
+        "trigger": "on-evolve-from-hand",
+        "summary": "When played from hand to evolve, draw 2 cards (Kadabra) or 3 cards (Alakazam)."
+      }
+    ],
+    "attacks": [
+      {
+        "id": "super-psy-bolt",
+        "name": "Super Psy Bolt",
+        "cost": [
+          "P"
+        ],
+        "baseDamage": 30,
+        "damageModifier": "",
+        "summary": "Deals 30 damage."
+      }
+    ]
+  },
+  {
+    "id": "MEG-56",
+    "set": "MEG",
+    "number": "56",
+    "name": "Alakazam",
+    "supertype": "Pokemon",
+    "regulationMark": "I",
+    "source": "https://limitlesstcg.com/cards/MEG/56",
+    "tags": [],
+    "stage": "Stage2",
+    "evolvesFrom": "Kadabra",
+    "hp": 140,
+    "energyType": "Psychic",
+    "weakness": "Darkness",
+    "resistance": "Fighting",
+    "retreatCost": 1,
+    "ruleBox": "none",
+    "prizes": 1,
+    "abilities": [
+      {
+        "id": "psychic-draw",
+        "name": "Psychic Draw",
+        "trigger": "on-evolve-from-hand",
+        "summary": "When played from hand to evolve, draw 2 cards (Kadabra) or 3 cards (Alakazam)."
+      }
+    ],
+    "attacks": [
+      {
+        "id": "powerful-hand",
+        "name": "Powerful Hand",
+        "cost": [
+          "P"
+        ],
+        "baseDamage": 0,
+        "damageModifier": "",
+        "summary": "Places 2 damage counters on opponent's Active for each card in your hand."
+      }
+    ]
+  },
+  {
+    "id": "PBL-78",
+    "set": "PBL",
+    "number": "78",
+    "name": "Gwynn",
+    "supertype": "Trainer",
+    "regulationMark": "J",
+    "source": "https://limitlesstcg.com/cards/PBL/78",
+    "tags": [],
+    "trainerSubtype": "Supporter",
+    "trainerEffectId": "gwynn",
+    "summary": "Discard up to 2 non-Rule-Box Pokémon from hand; draw 3 cards for each card discarded."
+  },
+  {
+    "id": "MEG-128",
+    "set": "MEG",
+    "number": "128",
+    "name": "Strange Timepiece",
+    "supertype": "Trainer",
+    "regulationMark": "I",
+    "source": "https://limitlesstcg.com/cards/MEG/128",
+    "tags": [],
+    "trainerSubtype": "Item",
+    "trainerEffectId": "strange-timepiece",
+    "summary": "Devolve 1 of your evolved Psychic Pokémon by returning Evolution card(s) to hand."
+  },
+  {
+    "id": "TEF-157",
+    "set": "TEF",
+    "number": "157",
+    "name": "Prime Catcher",
+    "supertype": "Trainer",
+    "regulationMark": "H",
+    "source": "https://limitlesstcg.com/cards/TEF/157",
+    "tags": [
+      "ace-spec"
+    ],
+    "trainerSubtype": "Item",
+    "trainerEffectId": "prime-catcher",
+    "summary": "ACE SPEC. Switch 1 of opponent's Benched Pokémon to Active, then switch your Active with Bench."
   },
   {
     "id": "TWM-17",
@@ -2768,51 +4321,6 @@ export const CARDS_LIST: CardDef[] = [
     ]
   },
   {
-    "id": "CRI-61",
-    "set": "CRI",
-    "number": "61",
-    "name": "Metagross",
-    "supertype": "Pokemon",
-    "regulationMark": "J",
-    "source": "https://limitlesstcg.com/cards/CRI/61",
-    "tags": [],
-    "stage": "Stage2",
-    "evolvesFrom": "Metang",
-    "hp": 180,
-    "energyType": "Metal",
-    "weakness": "Fire",
-    "resistance": "Grass",
-    "retreatCost": 3,
-    "ruleBox": "none",
-    "prizes": 1,
-    "abilities": [],
-    "attacks": [
-      {
-        "id": "bounce-back",
-        "name": "Bounce Back",
-        "cost": [
-          "M"
-        ],
-        "baseDamage": 60,
-        "damageModifier": "",
-        "summary": "Deals 60; opponent switches their Active with a Benched Pokémon of their choice."
-      },
-      {
-        "id": "metallic-hammer",
-        "name": "Metallic Hammer",
-        "cost": [
-          "M",
-          "M",
-          "M",
-          "C"
-        ],
-        "baseDamage": 150,
-        "damageModifier": "+",
-        "summary": "Deals 150; you may discard 3 Metal Energy from this Pokémon for +150 damage."
-      }
-    ]
-  },
-  {
     "id": "PBL-46",
     "set": "PBL",
     "number": "46",
@@ -3035,47 +4543,6 @@ export const CARDS_LIST: CardDef[] = [
     "summary": "Provides 1 Metal Energy."
   },
   {
-    "id": "MEG-104",
-    "set": "MEG",
-    "number": "104",
-    "name": "Mega Kangaskhan ex",
-    "supertype": "Pokemon",
-    "regulationMark": "I",
-    "source": "https://limitlesstcg.com/cards/MEG/104",
-    "tags": [],
-    "stage": "Basic",
-    "hp": 300,
-    "energyType": "Colorless",
-    "weakness": "Fighting",
-    "resistance": null,
-    "retreatCost": 3,
-    "ruleBox": "mega-ex",
-    "prizes": 3,
-    "abilities": [
-      {
-        "id": "run-errand",
-        "name": "Run Errand",
-        "trigger": "activated",
-        "summary": "Once per turn while Active, draw 2 cards (1 Run Errand per turn).",
-        "oncePerTurnTag": "run-errand"
-      }
-    ],
-    "attacks": [
-      {
-        "id": "rapid-fire-combo",
-        "name": "Rapid-Fire Combo",
-        "cost": [
-          "C",
-          "C",
-          "C"
-        ],
-        "baseDamage": 200,
-        "damageModifier": "+",
-        "summary": "Deals 200 + 50 per coin heads until tails."
-      }
-    ]
-  },
-  {
     "id": "DLR-84",
     "set": "DLR",
     "number": "84",
@@ -3112,46 +4579,6 @@ export const CARDS_LIST: CardDef[] = [
         "baseDamage": 50,
         "damageModifier": "×",
         "summary": "Deals 50 × each Fire and Lightning Energy attached across your Pokémon."
-      }
-    ]
-  },
-  {
-    "id": "DLR-88",
-    "set": "DLR",
-    "number": "88",
-    "name": "Talonflame ex",
-    "supertype": "Pokemon",
-    "regulationMark": "J",
-    "source": "https://limitlesstcg.com/cards/DLR/88",
-    "tags": [],
-    "stage": "Stage2",
-    "evolvesFrom": "Fletchling",
-    "hp": 280,
-    "energyType": "Colorless",
-    "weakness": "Lightning",
-    "resistance": "Fighting",
-    "retreatCost": 0,
-    "ruleBox": "ex",
-    "prizes": 2,
-    "abilities": [
-      {
-        "id": "excited-dive",
-        "name": "Excited Dive",
-        "trigger": "from-hand",
-        "summary": "If in hand and you have a Colorless Mega Evolution ex in play, put this Pokémon directly onto your Bench."
-      }
-    ],
-    "attacks": [
-      {
-        "id": "talon-hunt",
-        "name": "Talon Hunt",
-        "cost": [
-          "C",
-          "C"
-        ],
-        "baseDamage": 150,
-        "damageModifier": "",
-        "summary": "Deals 150; search deck for up to 2 cards into hand."
       }
     ]
   },
@@ -3199,46 +4626,6 @@ export const CARDS_LIST: CardDef[] = [
     ]
   },
   {
-    "id": "SSP-76",
-    "set": "SSP",
-    "number": "76",
-    "name": "Latias ex",
-    "supertype": "Pokemon",
-    "regulationMark": "H",
-    "source": "https://limitlesstcg.com/cards/SSP/76",
-    "tags": [],
-    "stage": "Basic",
-    "hp": 210,
-    "energyType": "Psychic",
-    "weakness": "Darkness",
-    "resistance": "Fighting",
-    "retreatCost": 2,
-    "ruleBox": "ex",
-    "prizes": 2,
-    "abilities": [
-      {
-        "id": "skyliner",
-        "name": "Skyliner",
-        "trigger": "passive",
-        "summary": "Your Basic Pokémon in play have 0 Retreat Cost."
-      }
-    ],
-    "attacks": [
-      {
-        "id": "eon-blade",
-        "name": "Eon Blade",
-        "cost": [
-          "P",
-          "P",
-          "C"
-        ],
-        "baseDamage": 200,
-        "damageModifier": "",
-        "summary": "Deals 200; this Pokémon cannot attack on your next turn."
-      }
-    ]
-  },
-  {
     "id": "TWM-77",
     "set": "TWM",
     "number": "77",
@@ -3279,19 +4666,6 @@ export const CARDS_LIST: CardDef[] = [
         "summary": "Deals 140; move 1 Energy from this Pokémon to 1 of your Benched Pokémon."
       }
     ]
-  },
-  {
-    "id": "MEG-115",
-    "set": "MEG",
-    "number": "115",
-    "name": "Energy Switch",
-    "supertype": "Trainer",
-    "regulationMark": "I",
-    "source": "https://limitlesstcg.com/cards/MEG/115",
-    "tags": [],
-    "trainerSubtype": "Item",
-    "trainerEffectId": "energy-switch",
-    "summary": "Move 1 Basic Energy from 1 of your Pokémon to another of your Pokémon."
   },
   {
     "id": "DLR-90",
@@ -3359,17 +4733,5 @@ export const CARDS_LIST: CardDef[] = [
     "trainerSubtype": "Stadium",
     "trainerEffectId": "legendary-pyroduct",
     "summary": "Stadium: Evolution Pokémon in play have no Abilities."
-  },
-  {
-    "id": "MEE-12",
-    "set": "MEE",
-    "number": "12",
-    "name": "Lightning Energy",
-    "supertype": "Energy",
-    "source": "https://limitlesstcg.com/cards/MEE/12",
-    "tags": [],
-    "energySubtype": "Basic",
-    "provides": "Lightning",
-    "summary": "Provides 1 Lightning Energy."
   }
 ];
