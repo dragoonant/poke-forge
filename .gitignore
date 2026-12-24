@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+node_modules
+
+# Build outputs
+dist/
+build/
+.vite/
+
+# Test & tool outputs
+e2e-out/
+tools/out/
+playwright-report/
+test-results/
+coverage/
+.vitest/
+
+# Official sources, PDFs, raw scraped data, art masters
+docs/sources/
+art/masters/
+art/audition/
+art/raw/
+audio/masters/
+audio/raw/
+*.pdf
+
+# Secrets & tokens
+*.token*
+Tokens.txt
+tokens.txt*
+.env
+.env.*
+!.env.example
+
+# OS & editor
+.DS_Store
+Thumbs.db
+*.log
+.tmp/
