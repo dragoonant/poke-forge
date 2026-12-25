@@ -133,11 +133,13 @@ export const App: React.FC = () => {
     }
     setActiveFx(next);
     const baseDur =
-      next.kind === 'ko' || next.kind === 'coin'
-        ? 780
-        : next.kind === 'attack' || next.kind === 'prize'
-          ? 640
-          : 480;
+      next.kind === 'turn-start'
+        ? 920
+        : next.kind === 'ko' || next.kind === 'coin'
+          ? 780
+          : next.kind === 'attack' || next.kind === 'prize'
+            ? 640
+            : 480;
     const dur = fastMode || prefs.speed === 'instant' ? 10 : prefs.speed === 'quick' ? Math.round(baseDur * 0.45) : baseDur;
     fxTimerRef.current = window.setTimeout(() => {
       fxTimerRef.current = null;
@@ -151,7 +153,17 @@ export const App: React.FC = () => {
         audioEngine.playForEvent(ev);
         if (fastMode || prefs.speed === 'instant') continue;
         const d = ev.data || {};
-        if (ev.kind === 'ATTACK') {
+        if (ev.kind === 'TURN_START') {
+          const isHuman = ev.seat === 0;
+          fxQueueRef.current.push({
+            id: fxSeqRef.current++,
+            kind: 'turn-start',
+            text: isHuman ? 'YOUR TURN' : "OPPONENT'S TURN",
+            subtitle: isHuman ? 'Draw 1 card · Your move' : ev.message.replace(/^Turn \d+\s*[—-]\s*/, ''),
+            turnNumber: typeof d.turn === 'number' ? d.turn : ev.turn,
+            seat: ev.seat,
+          });
+        } else if (ev.kind === 'ATTACK') {
           fxQueueRef.current.push({
             id: fxSeqRef.current++,
             kind: 'attack',

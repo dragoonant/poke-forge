@@ -5,8 +5,10 @@ import type { EnergyType, Seat } from '../engine/types';
 
 export interface ActiveFxEvent {
   id: number;
-  kind: 'attack' | 'damage' | 'heal' | 'evolve' | 'ko' | 'prize' | 'coin' | 'stadium' | 'trainer' | 'blocked';
+  kind: 'attack' | 'damage' | 'heal' | 'evolve' | 'ko' | 'prize' | 'coin' | 'stadium' | 'trainer' | 'blocked' | 'turn-start';
   text: string;
+  subtitle?: string;
+  turnNumber?: number;
   energyType?: EnergyType;
   attackerUid?: string;
   targetUid?: string;
@@ -26,6 +28,27 @@ export const BattleFxLayer: React.FC<BattleFxLayerProps> = ({ fx, humanSeat }) =
 
   const palette = getTypePalette(fx.energyType || 'Colorless');
   const isOpponentTarget = fx.seat === humanSeat;
+
+  if (fx.kind === 'turn-start') {
+    const isMyTurn = fx.seat === humanSeat;
+    return (
+      <div className="pf-fx-layer" key={fx.id} aria-live="assertive">
+        <div
+          className={`pf-fx-turn-sweep ${isMyTurn ? 'is-me' : 'is-opp'}`}
+          data-testid="turn-start-banner"
+        >
+          <div className="pf-fx-turn-beam" />
+          <div className="pf-fx-turn-card">
+            <span className="pf-fx-turn-kicker">
+              {fx.turnNumber ? `TURN ${fx.turnNumber}` : 'NEW TURN'}
+            </span>
+            <strong className="pf-fx-turn-title">{fx.text}</strong>
+            {fx.subtitle && <span className="pf-fx-turn-sub">{fx.subtitle}</span>}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="pf-fx-layer" key={fx.id} aria-live="polite">

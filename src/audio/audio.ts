@@ -371,6 +371,9 @@ class StadiumAudioEngine {
 
   public playForEvent(ev: LogEvent): void {
     switch (ev.kind) {
+      case 'TURN_START':
+        this.playTurnChime(ev.seat === 0);
+        break;
       case 'DRAW':
         this.playSfx('card-draw');
         break;
@@ -412,6 +415,30 @@ class StadiumAudioEngine {
       default:
         break;
     }
+  }
+
+  private playTurnChime(isHuman: boolean): void {
+    if (!this.sfxEnabled) return;
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const notes = isHuman ? [523.25, 783.99] : [329.63, 246.94];
+    const baseVol = this.volume * (isHuman ? 0.14 : 0.09);
+
+    notes.forEach((freq, idx) => {
+      if (!this.ctx) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = isHuman ? 'triangle' : 'sine';
+      const start = t + idx * 0.085;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(baseVol, start + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.24);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.26);
+    });
   }
 
   private playSynthCue(id: string): void {

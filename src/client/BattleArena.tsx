@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DECKS_BY_ID, getCard } from '../data/index';
 import { legalActions, makeTrace, query, view } from '../engine/index';
 import { getCardArtUrl, STADIUM_ART_MANIFEST } from './artManifest';
@@ -72,6 +72,9 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   const [toast, setToast] = useState<string | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
 
+  const arenaRef = useRef<HTMLDivElement | null>(null);
+  const oppActiveRef = useRef<HTMLDivElement | null>(null);
+  const myActiveRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const cleanupDragListenersRef = useRef<(() => void) | null>(null);
   const myActionsRef = useRef(myActions);
@@ -104,6 +107,80 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       }
     };
   }, []);
+
+  // Anchor the playmat's center ring (measured at 49.8%, 52.5% of the 1280x720 artwork)
+  // directly onto the visual midpoint between Opponent Active and Player Active at every viewport.
+  useLayoutEffect(() => {
+    const arena = arenaRef.current;
+    const opp = oppActiveRef.current;
+    const my = myActiveRef.current;
+    if (!arena || !opp || !my) return;
+
+    const IW = 1280;
+    const IH = 720;
+    const AX = 0.499;
+    const AY = 0.524;
+    const NATURAL_RING_DIAMETER = 268;
+
+    const syncPlaymatCenter = () => {
+      const aRect = arena.getBoundingClientRect();
+      if (aRect.width <= 0 || aRect.height <= 0) return;
+      const oRect = opp.getBoundingClientRect();
+      const mRect = my.getBoundingClientRect();
+
+      const oppCx = (oRect.left + oRect.right) / 2 - aRect.left;
+      const oppCy = (oRect.top + oRect.bottom) / 2 - aRect.top;
+      const myCx = (mRect.left + mRect.right) / 2 - aRect.left;
+      const myCy = (mRect.top + mRect.bottom) / 2 - aRect.top;
+
+      const cx = (oppCx + myCx) / 2;
+      const cy = (oppCy + myCy) / 2;
+
+      const minCoverScale = Math.max(
+        cx / (AX * IW),
+        (aRect.width - cx) / ((1 - AX) * IW),
+        cy / (AY * IH),
+        (aRect.height - cy) / ((1 - AY) * IH)
+      );
+      const clashSpan = Math.max(0, mRect.bottom - oRect.top);
+      const ringFrameScale = (clashSpan * 0.92) / NATURAL_RING_DIAMETER;
+      const scale = Math.max(minCoverScale, ringFrameScale);
+
+      const rw = IW * scale;
+      const rh = IH * scale;
+      const bgX = cx - AX * rw;
+      const bgY = cy - AY * rh;
+
+      arena.style.setProperty('--arena-cx', `${cx}px`);
+      arena.style.setProperty('--arena-cy', `${cy}px`);
+      arena.style.setProperty('--opp-active-cy', `${oppCy}px`);
+      arena.style.setProperty('--my-active-cy', `${myCy}px`);
+      arena.style.setProperty('--playmat-size', `${rw}px ${rh}px`);
+      arena.style.setProperty('--playmat-pos', `${bgX}px ${bgY}px`);
+      arena.dataset.playmatCx = cx.toFixed(1);
+      arena.dataset.playmatCy = cy.toFixed(1);
+    };
+
+    syncPlaymatCenter();
+    const rafId = window.requestAnimationFrame(syncPlaymatCenter);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncPlaymatCenter) : null;
+    if (ro) {
+      ro.observe(arena);
+      ro.observe(opp);
+      ro.observe(my);
+    }
+    const vv = window.visualViewport;
+    window.addEventListener('resize', syncPlaymatCenter);
+    window.addEventListener('orientationchange', syncPlaymatCenter);
+    vv?.addEventListener('resize', syncPlaymatCenter);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      ro?.disconnect();
+      window.removeEventListener('resize', syncPlaymatCenter);
+      window.removeEventListener('orientationchange', syncPlaymatCenter);
+      vv?.removeEventListener('resize', syncPlaymatCenter);
+    };
+  }, [pv.opponent.bench.length, pv.me.bench.length, Boolean(pv.me.active), Boolean(pv.opponent.active)]);
 
   useEffect(() => {
     setRetreatArmed(false);
@@ -414,6 +491,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
   return (
     <div
+      ref={arenaRef}
       className={`pf-arena ${isMyTurnActive ? 'turn-me' : 'turn-opp'}`}
       data-testid="battle-arena"
       style={
@@ -607,7 +685,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           <div className="pf-active-stage">
             {/* Opponent Active */}
             <div className="pf-active-row opp">
-              <div className="pf-slot active-slot opp-active">
+              <div ref={oppActiveRef} className="pf-slot active-slot opp-active" data-testid="opp-active-slot">
                 {pv.opponent.active ? (
                   <CardFace
                     cardId={pv.opponent.active.cardId}
@@ -629,9 +707,11 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             <div className="pf-active-row me">
               <div className="pf-active-spacer" aria-hidden="true" />
               <div
+                ref={myActiveRef}
                 className={`pf-slot active-slot my-active ${
                   pv.me.active && targetableMyPokemonUids.has(pv.me.active.uid) ? 'target-legal' : ''
                 }`}
+                data-testid="my-active-slot"
                 data-pokemon-uid={pv.me.active?.uid || ''}
                 onClick={() => pv.me.active && handleMyPokemonClick(pv.me.active)}
               >
@@ -843,16 +923,44 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               </span>
             </button>
 
-            <div className="pf-resource-jewels">
-              <span className={`pf-jewel ${!pv.me.attachedEnergyThisTurn ? 'ready' : 'used'}`}>
-                ⚡ Energy
-              </span>
-              <span className={`pf-jewel ${state.turn > 1 && !pv.me.playedSupporterThisTurn ? 'ready' : 'used'}`}>
-                ★ Supp
-              </span>
-              <span className={`pf-jewel ${!pv.me.retreatedThisTurn ? 'ready' : 'used'}`}>
-                ⇄ Retr
-              </span>
+            <div className="pf-resource-section" data-testid="turn-actions-panel">
+              <div className="pf-resource-heading">Turn Actions</div>
+              <div className="pf-resource-jewels">
+                <div className={`pf-jewel ${!pv.me.attachedEnergyThisTurn ? 'ready' : 'used'}`}>
+                  <span className="pf-jewel-label">
+                    <span className="pf-jewel-icon" aria-hidden="true">⚡</span>
+                    <span className="pf-jewel-full">Energy</span>
+                    <span className="pf-jewel-short">Eng</span>
+                  </span>
+                  <span className="pf-jewel-state">{!pv.me.attachedEnergyThisTurn ? 'Ready' : 'Used'}</span>
+                </div>
+                <div
+                  className={`pf-jewel ${
+                    state.turn === 1
+                      ? 'locked'
+                      : !pv.me.playedSupporterThisTurn
+                        ? 'ready'
+                        : 'used'
+                  }`}
+                >
+                  <span className="pf-jewel-label">
+                    <span className="pf-jewel-icon" aria-hidden="true">★</span>
+                    <span className="pf-jewel-full">Supporter</span>
+                    <span className="pf-jewel-short">Sup</span>
+                  </span>
+                  <span className="pf-jewel-state">
+                    {state.turn === 1 ? 'T1 Lock' : !pv.me.playedSupporterThisTurn ? 'Ready' : 'Used'}
+                  </span>
+                </div>
+                <div className={`pf-jewel ${!pv.me.retreatedThisTurn ? 'ready' : 'used'}`}>
+                  <span className="pf-jewel-label">
+                    <span className="pf-jewel-icon" aria-hidden="true">⇄</span>
+                    <span className="pf-jewel-full">Retreat</span>
+                    <span className="pf-jewel-short">Ret</span>
+                  </span>
+                  <span className="pf-jewel-state">{!pv.me.retreatedThisTurn ? 'Ready' : 'Used'}</span>
+                </div>
+              </div>
             </div>
           </div>
 
