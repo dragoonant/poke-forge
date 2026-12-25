@@ -23,6 +23,7 @@ art/raw/
 audio/masters/
 audio/raw/
 audio/raw-elevenlabs/
+video/raw/
 *.pdf
 
 # Secrets & tokens

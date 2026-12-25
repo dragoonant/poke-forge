@@ -10,6 +10,7 @@ import { CupScreen } from './CupScreen';
 import { DeckBuilder } from './DeckBuilder';
 import { DeckPicker, type SelectedDeckInfo } from './DeckPicker';
 import { HowToPlayModal } from './HowToPlayModal';
+import { TitleScreen } from './TitleScreen';
 import {
   clearMatchSave,
   readCupState,
@@ -433,124 +434,23 @@ export const App: React.FC = () => {
   return (
     <>
       {screen === 'title' && (
-        <div className="pf-screen" data-testid="title-screen">
-          <div className="pf-screen-inner">
-            <div className="pf-hero">
-              <div className="pf-stadium-crest">Standard 2026 Championship Arena · 14 Meta Decks · 174 Cards</div>
-              <h1 className="pf-title-wordmark">POKE FORGE</h1>
-              <p className="pf-subtitle">
-                Full Current Standard 60-card, 6-Prize Pokémon TCG arena featuring Mega Evolution ex, Tera, ACE SPEC,
-                live tournament archetypes, Deck Builder, and a 3-round Championship Cup against AI.
-              </p>
-
-              {/* Rule 22: Continue card naming both sides, turn, whose turn, prizes, and saved time */}
-              {saveInfo.envelope && (
-                <div className="pf-continue-card" data-testid="continue-card">
-                  <div className="pf-continue-info">
-                    <h3>
-                      Continue Match: {saveInfo.envelope.state.config.deckNames[0]} vs{' '}
-                      {saveInfo.envelope.state.config.deckNames[1]}
-                    </h3>
-                    <div className="pf-continue-meta">
-                      Turn {saveInfo.envelope.state.turn} ·{' '}
-                      {saveInfo.envelope.state.activeSeat === 0 ? 'Your turn' : "Opponent's turn"} · Prizes:{' '}
-                      {saveInfo.envelope.state.players[0].prizes.filter(Boolean).length}–
-                      {saveInfo.envelope.state.players[1].prizes.filter(Boolean).length} · Saved{' '}
-                      {new Date(saveInfo.envelope.savedAt).toLocaleString()}
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                    <button type="button" className="pf-btn pf-btn-primary" data-testid="continue-btn" onClick={handleContinueSave}>
-                      Continue Match
-                    </button>
-                    {confirmDiscardSave ? (
-                      <>
-                        <button type="button" className="pf-btn pf-btn-danger pf-btn-sm" onClick={handleDiscardSave}>
-                          Confirm Discard
-                        </button>
-                        <button type="button" className="pf-btn pf-btn-sm" onClick={() => setConfirmDiscardSave(false)}>
-                          Cancel
-                        </button>
-                      </>
-                    ) : (
-                      <button type="button" className="pf-btn pf-btn-sm" onClick={() => setConfirmDiscardSave(true)}>
-                        Discard Save
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Rule 22: Never silent on corrupt save */}
-              {saveInfo.error && (
-                <div className="pf-continue-card" style={{ borderColor: '#f43f5e' }} data-testid="corrupt-save-notice">
-                  <div className="pf-continue-info">
-                    <h3 style={{ color: '#fda4af' }}>Saved Match Could Not Be Loaded</h3>
-                    <div className="pf-continue-meta">{saveInfo.error}</div>
-                  </div>
-                  <button type="button" className="pf-btn pf-btn-danger pf-btn-sm" onClick={handleDiscardSave}>
-                    Discard Corrupt Save
-                  </button>
-                </div>
-              )}
-
-              <div className="pf-mode-grid">
-                <div className="pf-mode-card">
-                  <h3>Quick Duel</h3>
-                  <p>
-                    Pick from 14 live Standard tournament archetypes or your own custom builds and duel Easy, Normal, or Hard AI.
-                  </p>
-                  <button type="button" className="pf-btn pf-btn-primary" data-testid="open-quick-duel" onClick={() => setScreen('quick-setup')}>
-                    Play Quick Duel
-                  </button>
-                </div>
-
-                <div className="pf-mode-card">
-                  <h3>Championship Cup</h3>
-                  <p>
-                    Enter a 3-round Stadium bracket (Quarterfinal → Semifinal → Final) with persistent tournament progress.
-                  </p>
-                  <button type="button" className="pf-btn pf-btn-gold" data-testid="open-cup" onClick={() => setScreen('cup')}>
-                    {cup && cup.status === 'active' ? `Resume Cup (Round ${cup.currentRound + 1}/3)` : 'Enter Cup Bracket'}
-                  </button>
-                </div>
-
-                <div className="pf-mode-card">
-                  <h3>Deck Builder</h3>
-                  <p>
-                    Browse all 174 Standard cards, remix any meta list, enforce 60-card &amp; ACE SPEC rules, and save custom decks.
-                  </p>
-                  <button type="button" className="pf-btn" data-testid="open-deck-builder" onClick={() => setScreen('deck-builder')}>
-                    Open Deck Builder ({customDecks.length} saved)
-                  </button>
-                </div>
-
-                <div className="pf-mode-card">
-                  <h3>Rules &amp; Audio</h3>
-                  <p>
-                    Review Current Standard rules, drag/zoom controls, or test SFX and stadium music on the audio audition page.
-                  </p>
-                  <div className="pf-mode-card-actions">
-                    <button type="button" className="pf-btn pf-btn-sm" onClick={() => setHelpOpen(true)}>How to Play</button>
-                    <button
-                      type="button"
-                      className="pf-btn pf-btn-sm"
-                      onClick={() => updatePrefs({ sfxEnabled: !prefs.sfxEnabled, musicEnabled: !prefs.musicEnabled })}
-                    >
-                      Audio: {prefs.sfxEnabled ? 'On' : 'Muted'}
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pf-footer-notice">
-                Unofficial, non-commercial fan project by <strong>evilgouki</strong>. Not affiliated with or endorsed by
-                The Pokémon Company, Nintendo, Creatures Inc., or GAME FREAK inc. All card text summaries, UI, audio, and
-                artwork are original fan-created or locally generated assets.
-              </div>
-            </div>
-          </div>
-        </div>
+        <TitleScreen
+          saveInfo={saveInfo}
+          cup={cup}
+          customDecksCount={customDecks.length}
+          prefs={prefs}
+          confirmDiscardSave={confirmDiscardSave}
+          onSetConfirmDiscardSave={setConfirmDiscardSave}
+          onContinueSave={handleContinueSave}
+          onDiscardSave={handleDiscardSave}
+          onOpenQuickDuel={() => setScreen('quick-setup')}
+          onOpenCup={() => setScreen('cup')}
+          onOpenDeckBuilder={() => setScreen('deck-builder')}
+          onOpenHelp={() => setHelpOpen(true)}
+          onToggleAudio={() => updatePrefs({ sfxEnabled: !prefs.sfxEnabled, musicEnabled: !prefs.musicEnabled })}
+          onHoverZoom={handleHoverZoom}
+          onHoverLeave={handleHoverLeave}
+        />
       )}
 
       {screen === 'quick-setup' && (
