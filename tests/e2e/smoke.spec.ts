@@ -351,7 +351,14 @@ test.describe('Poke Forge Real-Browser Gates (Rules 8, 22, 24, 28-34)', () => {
 
     const afterDrag = await page.evaluate(() => (window as any).__pokeForge.getStateSummary());
     expect(afterDrag.actionCount).toBeGreaterThan(beforeTap.actionCount);
+    // Card Spotlight should appear to show the played card & target before resolving
+    await expect(page.getByTestId('card-spotlight')).toBeVisible({ timeout: 2500 });
+    await page.screenshot({ path: 'e2e-out/card-spotlight-1024.png' });
     // Crucial: CardZoom must NOT remain stuck over the board or over any opened PendingModal!
+    await expect(page.getByTestId('card-zoom')).toHaveCount(0);
+    // Tap spotlight to advance immediately and verify clean resolved state
+    await page.getByTestId('card-spotlight').click().catch(() => {});
+    await page.waitForTimeout(250);
     await expect(page.getByTestId('card-zoom')).toHaveCount(0);
     await page.screenshot({ path: 'e2e-out/after-drag-1024.png' });
   });
@@ -491,8 +498,12 @@ test.describe('Poke Forge Real-Browser Gates (Rules 8, 22, 24, 28-34)', () => {
     await expect(page.getByTestId('turn-start-banner')).toContainText("OPPONENT'S TURN");
     await expect(page.getByTestId('battle-arena')).toHaveClass(/turn-opp/);
 
-    // Wait for CPU to finish its turn and announce YOUR TURN
-    await expect(page.getByTestId('turn-start-banner')).toContainText('YOUR TURN', { timeout: 25000 });
+    // Wait for CPU to finish its turn and announce YOUR TURN (switch to 2x speed so CPU showcase stays crisp inside test budget)
+    const speedBtn = page.getByRole('button', { name: '1×' });
+    if (await speedBtn.isVisible().catch(() => false)) {
+      await speedBtn.click();
+    }
+    await expect(page.getByTestId('turn-start-banner')).toContainText('YOUR TURN', { timeout: 30000 });
     await page.screenshot({ path: 'e2e-out/turn-start-banner.png' });
     await expect(page.getByTestId('battle-arena')).toHaveClass(/turn-me/);
   });

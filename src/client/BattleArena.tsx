@@ -20,6 +20,7 @@ interface BattleArenaProps {
   autoPlay: boolean;
   storageError: string | null;
   onAction: (action: PlayerAction) => void;
+  onSkipFx?: () => void;
   onUpdatePrefs: (patch: Partial<UserPrefs>) => void;
   onExitToMenu: () => void;
   onMatchFinishAction: () => void;
@@ -56,6 +57,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   autoPlay,
   storageError,
   onAction,
+  onSkipFx,
   onUpdatePrefs,
   onExitToMenu,
   onMatchFinishAction,
@@ -462,9 +464,26 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       if (activeFx.attackerUid === mon.uid) return isMe ? 'lunge-up' : 'lunge-down';
       if (activeFx.targetUid === mon.uid) return 'hit';
     }
+    if (activeFx.kind === 'attack-telegraph') {
+      if (activeFx.attackerUid === mon.uid || activeFx.sourceUid === mon.uid) return 'source';
+      if (activeFx.targetUid === mon.uid) return 'targeted';
+    }
     if (activeFx.kind === 'damage' && activeFx.targetUid === mon.uid) return 'hit';
     if (activeFx.kind === 'evolve' && activeFx.targetUid === mon.uid) return 'evolve';
     if (activeFx.kind === 'ko' && activeFx.targetUid === mon.uid) return 'ko';
+    if (activeFx.kind === 'play-basic' && activeFx.targetUid === mon.uid) return 'enter';
+    if (
+      (activeFx.kind === 'attach-energy' ||
+        activeFx.kind === 'attach-tool' ||
+        activeFx.kind === 'evolve-telegraph' ||
+        activeFx.kind === 'ability' ||
+        activeFx.kind === 'switch' ||
+        activeFx.kind === 'heal' ||
+        activeFx.kind === 'status') &&
+      activeFx.targetUid === mon.uid
+    ) {
+      return 'targeted';
+    }
     return null;
   };
 
@@ -662,7 +681,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           {/* Opponent Bench */}
           <div className={`pf-bench-row opp ${oppBenchWide ? 'wide-8' : ''}`}>
             {pv.opponent.bench.map((mon, idx) => (
-              <div key={idx} className="pf-slot bench-slot opp">
+              <div key={idx} className="pf-slot bench-slot opp" data-pokemon-uid={mon?.uid || ''}>
                 {mon ? (
                   <CardFace
                     cardId={mon.cardId}
@@ -685,7 +704,12 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           <div className="pf-active-stage">
             {/* Opponent Active */}
             <div className="pf-active-row opp">
-              <div ref={oppActiveRef} className="pf-slot active-slot opp-active" data-testid="opp-active-slot">
+              <div
+                ref={oppActiveRef}
+                className="pf-slot active-slot opp-active"
+                data-testid="opp-active-slot"
+                data-pokemon-uid={pv.opponent.active?.uid || ''}
+              >
                 {pv.opponent.active ? (
                   <CardFace
                     cardId={pv.opponent.active.cardId}
@@ -1092,7 +1116,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       )}
 
       {/* KINETIC COMBAT & TABLETOP FX LAYER (Rule 34) */}
-      <BattleFxLayer fx={activeFx} humanSeat={humanSeat} />
+      <BattleFxLayer fx={activeFx} humanSeat={humanSeat} onSkip={onSkipFx} />
 
       {toast && <div className="pf-toast">{toast}</div>}
 
@@ -1163,8 +1187,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         </div>
       )}
 
-      {/* PENDING CHOICE MODAL FOR HUMAN PLAYER */}
-      {pv.pending && !autoPlay && state.winner === null && (
+      {/* PENDING CHOICE MODAL FOR HUMAN PLAYER (waits for card spotlight/FX beat to finish) */}
+      {pv.pending && !autoPlay && activeFx === null && state.winner === null && (
         <PendingModal
           state={state}
           pending={pv.pending}

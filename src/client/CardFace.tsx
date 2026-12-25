@@ -6,7 +6,7 @@ import { EnergyIcon } from './EnergyIcon';
 import { getTypePalette } from './typeTheme';
 import type { PokemonInPlay } from '../engine/types';
 
-export type CardAnimState = 'lunge-up' | 'lunge-down' | 'hit' | 'evolve' | 'ko' | null;
+export type CardAnimState = 'lunge-up' | 'lunge-down' | 'hit' | 'evolve' | 'ko' | 'targeted' | 'source' | 'enter' | null;
 
 const TOUCH_HOLD_MS = 380;
 const TOUCH_MOVE_CANCEL_PX = 10;

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { DECKS_BY_ID, DECKS_LIST } from '../data/index';
-import { apply, createMatch, recordCupResult } from '../engine/index';
+import { DECKS_BY_ID, DECKS_LIST, getCard } from '../data/index';
+import { apply, createMatch, query, recordCupResult } from '../engine/index';
 import { chooseAction } from '../ai/decider';
 import { audioEngine } from '../audio/audio';
 import { BattleArena } from './BattleArena';
@@ -36,6 +36,7 @@ export const App: React.FC = () => {
 
   const [screen, setScreen] = useState<Screen>('title');
   const [matchState, setMatchState] = useState<GameState | null>(null);
+  const [displayState, setDisplayState] = useState<GameState | null>(null);
   const [cup, setCup] = useState<CupState | null>(() => readCupState());
   const [customDecks, setCustomDecks] = useState<CustomDeckRecord[]>(() => readCustomDecks());
   const [prefs, setPrefs] = useState<UserPrefs>(() => readPrefs());
@@ -50,6 +51,8 @@ export const App: React.FC = () => {
   const [aiBusy, setAiBusy] = useState(false);
   const [activeFx, setActiveFx] = useState<ActiveFxEvent | null>(null);
 
+  const matchStateRef = useRef<GameState | null>(null);
+  matchStateRef.current = matchState;
   const fxQueueRef = useRef<ActiveFxEvent[]>([]);
   const fxTimerRef = useRef<number | null>(null);
   const fxSeqRef = useRef(1);
@@ -124,133 +127,440 @@ export const App: React.FC = () => {
     });
   }, []);
 
+  const clearFxQueue = useCallback((syncState: GameState | null) => {
+    if (fxTimerRef.current !== null) {
+      window.clearTimeout(fxTimerRef.current);
+      fxTimerRef.current = null;
+    }
+    fxQueueRef.current = [];
+    setActiveFx(null);
+    setDisplayState(syncState);
+  }, []);
+
   const pumpFx = useCallback(() => {
     if (fxTimerRef.current !== null) return;
     const next = fxQueueRef.current.shift();
     if (!next) {
       setActiveFx(null);
+      setDisplayState(matchStateRef.current);
       return;
+    }
+    if (next.boardState) {
+      setDisplayState(next.boardState);
+    }
+    if (next.soundEvents) {
+      for (const sev of next.soundEvents) audioEngine.playForEvent(sev);
     }
     setActiveFx(next);
     const baseDur =
-      next.kind === 'turn-start'
+      next.durationMs ??
+      (next.kind === 'turn-start'
         ? 920
         : next.kind === 'ko' || next.kind === 'coin'
           ? 780
           : next.kind === 'attack' || next.kind === 'prize'
-            ? 640
-            : 480;
-    const dur = fastMode || prefs.speed === 'instant' ? 10 : prefs.speed === 'quick' ? Math.round(baseDur * 0.45) : baseDur;
+            ? 680
+            : 600);
+    const dur =
+      fastMode || prefs.speed === 'instant'
+        ? 10
+        : prefs.speed === 'quick'
+          ? Math.round(baseDur * 0.45)
+          : baseDur;
     fxTimerRef.current = window.setTimeout(() => {
       fxTimerRef.current = null;
       pumpFx();
     }, dur);
   }, [fastMode, prefs.speed]);
 
+  const skipActiveFx = useCallback(() => {
+    if (fxTimerRef.current !== null) {
+      window.clearTimeout(fxTimerRef.current);
+      fxTimerRef.current = null;
+      pumpFx();
+    }
+  }, [pumpFx]);
+
   const enqueueEventsFx = useCallback(
-    (events: LogEvent[]) => {
+    (prevState: GameState, nextState: GameState, events: LogEvent[]) => {
+      if (fastMode || prefs.speed === 'instant') {
+        for (const ev of events) audioEngine.playForEvent(ev);
+        setDisplayState(nextState);
+        return;
+      }
+
+      const queued: ActiveFxEvent[] = [];
+      const playedAudio = new Set<LogEvent>();
+      const pushBeat = (beat: Omit<ActiveFxEvent, 'id'>, audioEv?: LogEvent) => {
+        if (audioEv) playedAudio.add(audioEv);
+        queued.push({
+          ...beat,
+          id: fxSeqRef.current++,
+          soundEvents: audioEv ? [audioEv] : undefined,
+        });
+      };
+
+      const opensHumanModal = nextState.pending !== null && nextState.pending.seat === 0;
+      const getMonName = (st: GameState, uid?: string) => {
+        if (!uid) return null;
+        const loc = query.findPokemon(st, uid);
+        return loc ? getCard(loc.pokemon.cardId).name : null;
+      };
+
       for (const ev of events) {
-        audioEngine.playForEvent(ev);
-        if (fastMode || prefs.speed === 'instant') continue;
         const d = ev.data || {};
+        const isHuman = ev.seat === 0;
+        const who = isHuman ? 'YOU' : 'OPPONENT';
+
         if (ev.kind === 'TURN_START') {
-          const isHuman = ev.seat === 0;
-          fxQueueRef.current.push({
-            id: fxSeqRef.current++,
-            kind: 'turn-start',
-            text: isHuman ? 'YOUR TURN' : "OPPONENT'S TURN",
-            subtitle: isHuman ? 'Draw 1 card · Your move' : ev.message.replace(/^Turn \d+\s*[—-]\s*/, ''),
-            turnNumber: typeof d.turn === 'number' ? d.turn : ev.turn,
-            seat: ev.seat,
-          });
-        } else if (ev.kind === 'ATTACK') {
-          fxQueueRef.current.push({
-            id: fxSeqRef.current++,
-            kind: 'attack',
+          pushBeat(
+            {
+              kind: 'turn-start',
+              text: isHuman ? 'YOUR TURN' : "OPPONENT'S TURN",
+              subtitle: isHuman ? 'Draw 1 card · Your move' : ev.message.replace(/^Turn \d+\s*[—-]\s*/, ''),
+              turnNumber: typeof d.turn === 'number' ? d.turn : ev.turn,
+              seat: ev.seat,
+              durationMs: 920,
+              boardState: nextState,
+            },
+            ev
+          );
+        } else if (ev.kind === 'PLAY_TRAINER') {
+          const cardId = typeof d.cardId === 'string' ? d.cardId : undefined;
+          const def = cardId ? getCard(cardId) : null;
+          const subtype = typeof d.subtype === 'string' ? d.subtype.toUpperCase() : 'TRAINER';
+          pushBeat(
+            {
+              kind: 'trainer',
+              text: ev.message,
+              badge: `${who} PLAYED · ${subtype}`,
+              cardId,
+              effectText: def?.summary,
+              seat: ev.seat,
+              durationMs: isHuman && opensHumanModal ? 540 : isHuman ? 920 : 1150,
+              boardState: prevState,
+            },
+            ev
+          );
+        } else if (ev.kind === 'STADIUM_SET') {
+          const cardId = typeof d.cardId === 'string' ? d.cardId : undefined;
+          const def = cardId ? getCard(cardId) : null;
+          pushBeat(
+            {
+              kind: 'stadium',
+              text: ev.message,
+              badge: `${who} PLAYED · STADIUM`,
+              cardId,
+              effectText: def?.summary,
+              seat: ev.seat,
+              durationMs: isHuman ? 850 : 1100,
+              boardState: prevState,
+            },
+            ev
+          );
+        } else if (ev.kind === 'PLAY_BASIC') {
+          const cardId = typeof d.cardId === 'string' ? d.cardId : undefined;
+          const uid = typeof d.uid === 'string' ? d.uid : undefined;
+          const def = cardId ? getCard(cardId) : null;
+          pushBeat(
+            {
+              kind: 'play-basic',
+              text: ev.message,
+              badge: `${who} BENCHED`,
+              cardId,
+              targetUid: uid,
+              effectText: def?.abilities?.[0]
+                ? `✦ ${def.abilities[0].name}: ${def.abilities[0].summary}`
+                : 'Placed onto the Bench.',
+              seat: ev.seat,
+              durationMs: isHuman ? 540 : 940,
+              boardState: nextState,
+            },
+            ev
+          );
+        } else if (ev.kind === 'ATTACH_ENERGY') {
+          const cardId = typeof d.cardId === 'string' ? d.cardId : undefined;
+          const targetUid = typeof d.targetUid === 'string' ? d.targetUid : undefined;
+          const def = cardId ? getCard(cardId) : null;
+          const targetName = getMonName(prevState, targetUid) || getMonName(nextState, targetUid);
+          pushBeat(
+            {
+              kind: 'attach-energy',
+              text: ev.message,
+              badge: `${who} · ENERGY ATTACH`,
+              cardId,
+              targetUid,
+              energyType: def?.supertype === 'Energy' ? def.provides : undefined,
+              effectText:
+                def?.summary || (targetName ? `Attaching to ${targetName}.` : 'Attaching Energy.'),
+              seat: ev.seat,
+              durationMs: isHuman ? 820 : 1020,
+              boardState: prevState,
+            },
+            ev
+          );
+        } else if (ev.kind === 'ATTACH_TOOL') {
+          const cardId = typeof d.cardId === 'string' ? d.cardId : undefined;
+          const targetUid = typeof d.targetUid === 'string' ? d.targetUid : undefined;
+          const def = cardId ? getCard(cardId) : null;
+          pushBeat(
+            {
+              kind: 'attach-tool',
+              text: ev.message,
+              badge: `${who} · POKÉMON TOOL`,
+              cardId,
+              targetUid,
+              effectText: def?.summary || 'Equipping Pokémon Tool.',
+              seat: ev.seat,
+              durationMs: isHuman ? 850 : 1050,
+              boardState: prevState,
+            },
+            ev
+          );
+        } else if (ev.kind === 'EVOLVE') {
+          const cardId = typeof d.cardId === 'string' ? d.cardId : undefined;
+          const targetUid = typeof d.pokemonUid === 'string' ? d.pokemonUid : undefined;
+          const def = cardId ? getCard(cardId) : null;
+          const targetName = getMonName(prevState, targetUid);
+          pushBeat({
+            kind: 'evolve-telegraph',
             text: ev.message,
-            energyType: d.energyType as ActiveFxEvent['energyType'],
-            attackerUid: typeof d.attackerUid === 'string' ? d.attackerUid : undefined,
-            targetUid: typeof d.defenderUid === 'string' ? d.defenderUid : undefined,
+            badge: `${who} · EVOLUTION`,
+            cardId,
+            targetUid,
+            effectText: targetName
+              ? `Evolving ${targetName} into ${def?.name || 'next stage'}!`
+              : 'Evolving Pokémon!',
             seat: ev.seat,
+            durationMs: isHuman ? 780 : 980,
+            boardState: prevState,
           });
+          pushBeat(
+            {
+              kind: 'evolve',
+              text: ev.message,
+              targetUid,
+              seat: ev.seat,
+              durationMs: 560,
+              boardState: nextState,
+            },
+            ev
+          );
+        } else if (ev.kind === 'ABILITY') {
+          const cardId = typeof d.cardId === 'string' ? d.cardId : undefined;
+          const pokemonUid =
+            typeof d.pokemonUid === 'string'
+              ? d.pokemonUid
+              : typeof d.uid === 'string'
+                ? d.uid
+                : undefined;
+          const abilityName = typeof d.abilityName === 'string' ? d.abilityName : undefined;
+          const def = cardId ? getCard(cardId) : null;
+          const abDef =
+            def?.abilities?.find(a => a.id === d.abilityId || a.name === abilityName) ||
+            def?.abilities?.[0];
+          pushBeat(
+            {
+              kind: 'ability',
+              text: ev.message,
+              badge: `${who} · ABILITY`,
+              subtitle: abilityName ? `✦ ${abilityName}` : def?.supertype === 'Trainer' ? 'Stadium Effect' : 'Ability',
+              cardId,
+              targetUid: pokemonUid,
+              effectText: abDef?.summary || def?.summary || ev.message,
+              seat: ev.seat,
+              durationMs: isHuman && opensHumanModal ? 600 : isHuman ? 860 : 1080,
+              boardState: prevState,
+            },
+            ev
+          );
+        } else if (ev.kind === 'SWITCH' || ev.kind === 'RETREAT') {
+          const incomingUid = typeof d.incomingUid === 'string' ? d.incomingUid : undefined;
+          const outgoingUid = typeof d.outgoingUid === 'string' ? d.outgoingUid : undefined;
+          const incomingCardId = typeof d.incomingCardId === 'string' ? d.incomingCardId : undefined;
+          pushBeat(
+            {
+              kind: 'switch',
+              text: ev.message,
+              badge: ev.kind === 'RETREAT' ? `${who} · RETREAT` : `${who} · SWITCH`,
+              cardId: incomingCardId,
+              targetUid: incomingUid,
+              sourceUid: outgoingUid,
+              effectText:
+                ev.kind === 'RETREAT'
+                  ? 'Retreating Active and promoting from Bench.'
+                  : 'Moving to the Active Spot.',
+              seat: ev.seat,
+              durationMs: isHuman ? 700 : 960,
+              boardState: prevState,
+            },
+            ev
+          );
+        } else if (ev.kind === 'ATTACK') {
+          const attackerUid = typeof d.attackerUid === 'string' ? d.attackerUid : undefined;
+          const defenderUid = typeof d.defenderUid === 'string' ? d.defenderUid : undefined;
+          const attackerCardId = typeof d.attackerCardId === 'string' ? d.attackerCardId : undefined;
+          const attackName = typeof d.attackName === 'string' ? d.attackName : 'Attack';
+          const def = attackerCardId ? getCard(attackerCardId) : null;
+          const atkDef = def?.attacks?.find(a => a.id === d.attackId || a.name === attackName);
+          const energyType = d.energyType as ActiveFxEvent['energyType'];
+
+          // Beat 1: Pre-resolution telegraph with card spotlight, attack beam & defender reticle
+          pushBeat({
+            kind: 'attack-telegraph',
+            text: ev.message,
+            badge: `${who} · ATTACK`,
+            subtitle: atkDef
+              ? `${atkDef.name}${atkDef.baseDamage > 0 ? ` (${atkDef.baseDamage}${atkDef.damageModifier || ''})` : ''}`
+              : attackName,
+            cardId: attackerCardId,
+            effectText: atkDef?.summary || ev.message,
+            energyType,
+            sourceUid: attackerUid,
+            attackerUid,
+            targetUid: defenderUid,
+            seat: ev.seat,
+            durationMs: isHuman ? 760 : 1020,
+            boardState: prevState,
+          });
+          // Beat 2: Kinetic attack lunge + impact burst (damage amount merges into this beat)
+          pushBeat(
+            {
+              kind: 'attack',
+              text: ev.message,
+              energyType,
+              attackerUid,
+              targetUid: defenderUid,
+              seat: ev.seat,
+              durationMs: 680,
+              boardState: nextState,
+            },
+            ev
+          );
         } else if (ev.kind === 'DAMAGE' || ev.kind === 'COUNTERS') {
-          // Merge damage amount into a queued ATTACK if immediately following, else push kinetic hit!
-          const prev = fxQueueRef.current[fxQueueRef.current.length - 1];
+          const prev = queued[queued.length - 1];
           const amt = typeof d.amount === 'number' ? d.amount : undefined;
           const tUid = typeof d.targetUid === 'string' ? d.targetUid : undefined;
-          if (prev && prev.kind === 'attack' && !prev.amount && amt) {
+          if (prev && prev.kind === 'attack' && !prev.amount && amt && (!tUid || !prev.targetUid || prev.targetUid === tUid)) {
             prev.amount = amt;
             if (tUid) prev.targetUid = tUid;
+            prev.soundEvents = [...(prev.soundEvents || []), ev];
+            playedAudio.add(ev);
           } else if (amt && amt > 0) {
-            fxQueueRef.current.push({
-              id: fxSeqRef.current++,
-              kind: 'damage',
-              text: ev.message,
-              targetUid: tUid,
-              seat: ev.seat,
-              amount: amt,
-            });
+            pushBeat(
+              {
+                kind: 'damage',
+                text: ev.message,
+                targetUid: tUid,
+                seat: ev.seat,
+                amount: amt,
+                durationMs: 760,
+                boardState: nextState,
+              },
+              ev
+            );
           }
         } else if (ev.kind === 'HEAL') {
           const amt = typeof d.amount === 'number' ? d.amount : undefined;
           if (amt && amt > 0) {
-            fxQueueRef.current.push({
-              id: fxSeqRef.current++,
-              kind: 'heal',
+            pushBeat(
+              {
+                kind: 'heal',
+                text: ev.message,
+                targetUid: typeof d.targetUid === 'string' ? d.targetUid : undefined,
+                seat: ev.seat,
+                amount: amt,
+                durationMs: 720,
+                boardState: nextState,
+              },
+              ev
+            );
+          }
+        } else if (ev.kind === 'STATUS') {
+          const cond = typeof d.condition === 'string' ? d.condition : 'Status';
+          pushBeat(
+            {
+              kind: 'status',
               text: ev.message,
               targetUid: typeof d.targetUid === 'string' ? d.targetUid : undefined,
+              condition: cond,
               seat: ev.seat,
-              amount: amt,
-            });
-          }
+              durationMs: 760,
+              boardState: nextState,
+            },
+            ev
+          );
         } else if (ev.kind === 'KO') {
-          fxQueueRef.current.push({
-            id: fxSeqRef.current++,
-            kind: 'ko',
-            text: ev.message,
-            targetUid: typeof d.koUid === 'string' ? d.koUid : undefined,
-            seat: ev.seat,
-          });
+          pushBeat(
+            {
+              kind: 'ko',
+              text: ev.message,
+              targetUid: typeof d.koUid === 'string' ? d.koUid : undefined,
+              seat: ev.seat,
+              durationMs: 820,
+              boardState: prevState,
+            },
+            ev
+          );
         } else if (ev.kind === 'PRIZE_TAKE') {
-          fxQueueRef.current.push({
-            id: fxSeqRef.current++,
-            kind: 'prize',
-            text: ev.message,
-            seat: ev.seat,
-          });
+          pushBeat(
+            {
+              kind: 'prize',
+              text: ev.message,
+              seat: ev.seat,
+              durationMs: 720,
+              boardState: nextState,
+            },
+            ev
+          );
         } else if (ev.kind === 'COIN_TOSS' || ev.kind === 'COIN_FLIP') {
-          fxQueueRef.current.push({
-            id: fxSeqRef.current++,
-            kind: 'coin',
-            text: ev.message,
-            seat: ev.seat,
-            coinHeads: typeof d.heads === 'boolean' ? d.heads : true,
-          });
-        } else if (ev.kind === 'EVOLVE') {
-          fxQueueRef.current.push({
-            id: fxSeqRef.current++,
-            kind: 'evolve',
-            text: ev.message,
-            targetUid: typeof d.pokemonUid === 'string' ? d.pokemonUid : undefined,
-            seat: ev.seat,
-          });
-        } else if (ev.kind === 'STADIUM_SET') {
-          fxQueueRef.current.push({
-            id: fxSeqRef.current++,
-            kind: 'stadium',
-            text: ev.message,
-            seat: ev.seat,
-          });
-        } else if (ev.kind === 'PLAY_TRAINER') {
-          fxQueueRef.current.push({
-            id: fxSeqRef.current++,
-            kind: 'trainer',
-            text: ev.message,
-            seat: ev.seat,
-          });
+          pushBeat(
+            {
+              kind: 'coin',
+              text: ev.message,
+              seat: ev.seat,
+              coinHeads: typeof d.heads === 'boolean' ? d.heads : true,
+              durationMs: 820,
+              boardState: nextState,
+            },
+            ev
+          );
+        } else if (ev.kind === 'EFFECT_BLOCKED') {
+          pushBeat(
+            {
+              kind: 'blocked',
+              text: ev.message,
+              seat: ev.seat,
+              durationMs: 880,
+              boardState: nextState,
+            },
+            ev
+          );
+        } else if (ev.kind === 'DISCARD' && !isHuman) {
+          pushBeat(
+            {
+              kind: 'discard',
+              text: ev.message,
+              seat: ev.seat,
+              durationMs: 720,
+              boardState: nextState,
+            },
+            ev
+          );
         }
       }
-      if (fxQueueRef.current.length > 0) pumpFx();
+
+      // Play non-visual audio events (e.g., DRAW, DECK_SHUFFLE) immediately
+      for (const ev of events) {
+        if (!playedAudio.has(ev)) audioEngine.playForEvent(ev);
+      }
+
+      if (queued.length > 0) {
+        fxQueueRef.current.push(...queued);
+        pumpFx();
+      } else {
+        setDisplayState(nextState);
+      }
     },
     [fastMode, prefs.speed, pumpFx]
   );
@@ -275,28 +585,30 @@ export const App: React.FC = () => {
   const dispatchAction = useCallback(
     (action: PlayerAction) => {
       setZoom(null);
-      setMatchState(prev => {
-        if (!prev) return prev;
-        const res = apply(prev, action);
-        if (!res.ok) return prev;
-        enqueueEventsFx(res.events);
-        const saved = saveMatchSnapshot(res.state);
-        if (!saved.ok) setStorageError(saved.error || 'Could not save match.');
-        else setStorageError(null);
+      const prev = matchStateRef.current;
+      if (!prev) return;
+      const res = apply(prev, action);
+      if (!res.ok) return;
 
-        if (res.state.winner !== null) {
-          setSaveInfo({ envelope: null, error: null });
-          if (res.state.config.mode === 'cup') {
-            setCup(cur => {
-              if (!cur) return cur;
-              const nextCup = recordCupResult(cur, res.state.winner === 0);
-              saveCupState(nextCup);
-              return nextCup;
-            });
-          }
+      matchStateRef.current = res.state;
+      setMatchState(res.state);
+      enqueueEventsFx(prev, res.state, res.events);
+
+      const saved = saveMatchSnapshot(res.state);
+      if (!saved.ok) setStorageError(saved.error || 'Could not save match.');
+      else setStorageError(null);
+
+      if (res.state.winner !== null) {
+        setSaveInfo({ envelope: null, error: null });
+        if (res.state.config.mode === 'cup') {
+          setCup(cur => {
+            if (!cur) return cur;
+            const nextCup = recordCupResult(cur, res.state.winner === 0);
+            saveCupState(nextCup);
+            return nextCup;
+          });
         }
-        return res.state;
-      });
+      }
     },
     [enqueueEventsFx]
   );
@@ -351,7 +663,9 @@ export const App: React.FC = () => {
         mode,
         cupRound,
       });
+      matchStateRef.current = st;
       setMatchState(st);
+      clearFxQueue(st);
       const saved = saveMatchSnapshot(st);
       if (!saved.ok) setStorageError(saved.error || 'Storage unavailable.');
       else {
@@ -364,7 +678,7 @@ export const App: React.FC = () => {
       }
       setScreen('battle');
     },
-    [updatePrefs]
+    [clearFxQueue, updatePrefs]
   );
 
   // ?auto&fast read-only hook for automated all-deck Playwright sweep (`gotchas.md`)
@@ -403,7 +717,9 @@ export const App: React.FC = () => {
 
   const handleContinueSave = () => {
     if (!saveInfo.envelope) return;
+    matchStateRef.current = saveInfo.envelope.state;
     setMatchState(saveInfo.envelope.state);
+    clearFxQueue(saveInfo.envelope.state);
     setScreen('battle');
   };
 
@@ -414,6 +730,7 @@ export const App: React.FC = () => {
   };
 
   const handleExitBattle = () => {
+    clearFxQueue(null);
     const r = readMatchSave();
     setSaveInfo({ envelope: r.ok ? r.value ?? null : null, error: r.ok ? null : r.error ?? null });
     setScreen('title');
@@ -513,7 +830,7 @@ export const App: React.FC = () => {
 
       {screen === 'battle' && matchState && (
         <BattleArena
-          state={matchState}
+          state={activeFx?.boardState ?? displayState ?? matchState}
           humanSeat={0}
           aiBusy={aiBusy}
           activeFx={activeFx}
@@ -521,9 +838,11 @@ export const App: React.FC = () => {
           autoPlay={autoMode}
           storageError={storageError}
           onAction={dispatchAction}
+          onSkipFx={skipActiveFx}
           onUpdatePrefs={updatePrefs}
           onExitToMenu={handleExitBattle}
           onMatchFinishAction={() => {
+            clearFxQueue(null);
             if (matchState.config.mode === 'cup') setScreen('cup');
             else setScreen('title');
           }}
