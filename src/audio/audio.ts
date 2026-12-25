@@ -171,11 +171,13 @@ export const AUDIO_MANIFEST: SoundEntry[] = [
 class StadiumAudioEngine {
   private ctx: AudioContext | null = null;
   private buffers = new Map<string, AudioBuffer>();
+  private rawCache = new Map<string, Promise<ArrayBuffer | null>>();
   private lastTake = new Map<string, number>();
   private lastPlayedAt = new Map<string, number>();
   private musicSource: AudioBufferSourceNode | null = null;
   private musicGain: GainNode | null = null;
   private currentMusicId: string | null = null;
+  private desiredMusicId: string | null = null;
   private unlocked = false;
 
   public sfxEnabled = true;
@@ -185,6 +187,7 @@ class StadiumAudioEngine {
   constructor() {
     if (typeof window !== 'undefined') {
       const unlock = () => this.wake();
+      window.addEventListener('pointerdown', unlock, { passive: true });
       window.addEventListener('pointerup', unlock, { passive: true });
       window.addEventListener('touchend', unlock, { passive: true });
       window.addEventListener('click', unlock, { passive: true });
@@ -195,20 +198,35 @@ class StadiumAudioEngine {
     }
   }
 
-  public wake(): void {
-    if (typeof window === 'undefined') return;
+  private ensureContext(): AudioContext | null {
+    if (typeof window === 'undefined') return null;
     const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
+    if (!AudioCtx) return null;
     if (!this.ctx) {
       this.ctx = new AudioCtx();
       this.musicGain = this.ctx.createGain();
       this.musicGain.gain.value = this.musicEnabled ? this.volume * 0.35 : 0;
       this.musicGain.connect(this.ctx.destination);
     }
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
-    }
+    return this.ctx;
+  }
+
+  public wake(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
     this.unlocked = true;
+    if (ctx.state === 'suspended') {
+      ctx
+        .resume()
+        .then(() => {
+          if (this.ctx && this.ctx.state === 'running') {
+            this.syncDesiredMusic();
+          }
+        })
+        .catch(() => {});
+    } else if (ctx.state === 'running') {
+      this.syncDesiredMusic();
+    }
   }
 
   public setSettings(sfx: boolean, music: boolean, volume: number): void {
@@ -226,17 +244,28 @@ class StadiumAudioEngine {
       }
       this.musicSource = null;
       this.currentMusicId = null;
+    } else if (music && this.desiredMusicId) {
+      this.syncDesiredMusic();
     }
+  }
+
+  private preloadRaw(url: string): Promise<ArrayBuffer | null> {
+    if (this.rawCache.has(url)) return this.rawCache.get(url)!;
+    const p = fetch(url)
+      .then(res => (res.ok ? res.arrayBuffer() : null))
+      .catch(() => null);
+    this.rawCache.set(url, p);
+    return p;
   }
 
   private async loadBuffer(url: string): Promise<AudioBuffer | null> {
     if (!this.ctx) return null;
     if (this.buffers.has(url)) return this.buffers.get(url)!;
     try {
-      const res = await fetch(url);
-      if (!res.ok) return null;
-      const arr = await res.arrayBuffer();
-      const buf = await this.ctx.decodeAudioData(arr);
+      const raw = await this.preloadRaw(url);
+      if (!raw || !this.ctx) return null;
+      // Slice so decodeAudioData never detaches a shared cached ArrayBuffer
+      const buf = await this.ctx.decodeAudioData(raw.slice(0));
       this.buffers.set(url, buf);
       return buf;
     } catch {
@@ -277,16 +306,48 @@ class StadiumAudioEngine {
     this.playSynthCue(id);
   }
 
-  public playMusic(id: string): void {
-    if (!this.musicEnabled || !this.unlocked || !this.ctx || !this.musicGain) return;
-    if (this.currentMusicId === id) return;
+  private syncDesiredMusic(): void {
+    const id = this.desiredMusicId;
+    if (!id || !this.musicEnabled) return;
+    if (this.currentMusicId === id && this.musicSource) return;
     const entry = AUDIO_MANIFEST.find(e => e.id === id && e.category === 'music');
     if (!entry || entry.files.length === 0) return;
 
-    this.currentMusicId = id;
     const url = entry.files[0];
+    // Pre-fetch the audio bytes immediately even if the AudioContext is waiting on first gesture
+    if (typeof fetch === 'function') {
+      void this.preloadRaw(url);
+    }
+
+    const ctx = this.ensureContext();
+    if (!ctx || !this.musicGain) return;
+    if (ctx.state === 'suspended') {
+      // Attempt autoplay; if browser permits it (high engagement), start immediately without needing a click
+      ctx
+        .resume()
+        .then(() => {
+          if (this.ctx && this.ctx.state === 'running' && this.desiredMusicId === id) {
+            this.unlocked = true;
+            this.startMusicTrack(id, url);
+          }
+        })
+        .catch(() => {});
+      return;
+    }
+    if (ctx.state === 'running') {
+      this.unlocked = true;
+      this.startMusicTrack(id, url);
+    }
+  }
+
+  private startMusicTrack(id: string, url: string): void {
+    if (!this.ctx || !this.musicGain || !this.musicEnabled) return;
+    if (this.currentMusicId === id && this.musicSource) return;
+    this.currentMusicId = id;
     this.loadBuffer(url).then(buf => {
-      if (!buf || !this.ctx || !this.musicGain || this.currentMusicId !== id || !this.musicEnabled) return;
+      if (!buf || !this.ctx || !this.musicGain || this.desiredMusicId !== id || this.currentMusicId !== id || !this.musicEnabled) {
+        return;
+      }
       if (this.musicSource) {
         try {
           this.musicSource.stop();
@@ -301,6 +362,11 @@ class StadiumAudioEngine {
       src.start();
       this.musicSource = src;
     });
+  }
+
+  public playMusic(id: string): void {
+    this.desiredMusicId = id;
+    this.syncDesiredMusic();
   }
 
   public playForEvent(ev: LogEvent): void {
