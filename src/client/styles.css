@@ -481,8 +481,16 @@ button:disabled {
     drop-shadow(0 12px 28px rgba(14, 165, 233, 0.55));
 }
 
-.pf-logo-tagline {
+.pf-logo-meta-row {
   margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.pf-logo-tagline {
   padding: 2px 12px;
   border-radius: 999px;
   background: linear-gradient(90deg, rgba(29, 78, 216, 0.85), rgba(30, 64, 175, 0.92), rgba(220, 38, 38, 0.82));
@@ -493,6 +501,36 @@ button:disabled {
   letter-spacing: 0.18em;
   text-transform: uppercase;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.pf-release-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 11px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.86);
+  border: 1px solid rgba(56, 189, 248, 0.58);
+  color: #e0f2fe;
+  font-size: clamp(9.5px, 1vw, 11.5px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(8px);
+}
+
+.pf-release-ver {
+  color: #38bdf8;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-release-sep {
+  color: rgba(148, 163, 184, 0.75);
+}
+
+.pf-release-title {
+  color: #f8fafc;
 }
 
 .pf-energy-strip {
@@ -2539,6 +2577,71 @@ button:disabled {
 .pf-grid-item.invalid {
   opacity: 0.35;
   pointer-events: none;
+}
+
+.pf-mulligan-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+
+.pf-mulligan-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pf-mulligan-hand {
+  padding: 10px 12px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--pf-border);
+  background: rgba(6, 14, 28, 0.58);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pf-mulligan-hand-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #e2e8f0;
+}
+
+.pf-mulligan-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.12);
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pf-mulligan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(106px, 1fr));
+  gap: 10px;
+}
+
+.pf-mulligan-card {
+  position: relative;
+  height: 148px;
+  border-radius: 10px;
+}
+
+.pf-mulligan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 4px;
 }
 
 .pf-peek-pill {

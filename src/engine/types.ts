@@ -171,6 +171,12 @@ export interface PlayerState {
   active: PokemonInPlay | null;
   bench: (PokemonInPlay | null)[]; // length 5 slots (supports drag to specific slot! Rule 31)
   mulligans: number;
+  /** Opening 7-card hands revealed due to having no Basic Pokémon. */
+  mulliganHands: CardInstance[][];
+  /** Whether this seat has acknowledged its own mulligan hand(s) before setup. */
+  ownMulliganAck: boolean;
+  /** Whether this seat has inspected opponent's revealed mulligan hand(s) after setup. */
+  oppMulliganAck: boolean;
   setupReady: boolean;
   koLastOpponentTurn: boolean;
   /** Per-turn flags reset on start of seat's turn */
@@ -200,10 +206,24 @@ export type PendingDecision =
       maxCount: number;
     }
   | {
+      kind: 'MULLIGAN_REVEAL';
+      seat: Seat;
+      /** Whose Basic-less mulligan hands are being shown (same as seat for own mulligan, otherSeat for opponent's). */
+      revealedSeat: Seat;
+      prompt: string;
+      revealedHands: CardInstance[][];
+      ownMulligans: number;
+      opponentMulligans: number;
+    }
+  | {
       kind: 'MULLIGAN_DRAW';
       seat: Seat;
       prompt: string;
       maxDraw: number;
+      /** Opponent's revealed Basic-less mulligan hand(s) for verification. */
+      revealedHands: CardInstance[][];
+      ownMulligans: number;
+      opponentMulligans: number;
     }
   | {
       kind: 'PICK_CARDS';
@@ -329,6 +349,7 @@ export type PlayerAction =
   | { type: 'SETUP_SELECT_ACTIVE'; seat: Seat; cardUid: string }
   | { type: 'SETUP_TOGGLE_BENCH'; seat: Seat; cardUid: string }
   | { type: 'SETUP_CONFIRM_BENCH'; seat: Seat }
+  | { type: 'MULLIGAN_ACK'; seat: Seat }
   | { type: 'MULLIGAN_DRAW'; seat: Seat; count: number }
   | { type: 'PLAY_BASIC'; seat: Seat; cardUid: string; slotIndex?: number }
   | { type: 'EVOLVE_POKEMON'; seat: Seat; cardUid: string; targetUid: string }

@@ -23,6 +23,7 @@ function countTotalCards(state: GameState, seat: Seat): number {
     if (state.pending.seat === seat) {
       if (Array.isArray(data.pool)) n += data.pool.length;
       if (Array.isArray(data.cards)) n += data.cards.length;
+      if (data.card) n += 1;
       if (data.current) n += 1;
       if (Array.isArray(data.rest)) n += data.rest.length;
     }

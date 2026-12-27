@@ -19,6 +19,11 @@ test.describe('Poke Forge Real-Browser Gates (Rules 8, 22, 24, 28-34)', () => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/');
     await expect(page.getByTestId('title-screen')).toBeVisible();
+    // Rule 42: Title screen displays release version number and short release title
+    const releaseBadge = page.getByTestId('release-version-badge');
+    await expect(releaseBadge).toBeVisible();
+    await expect(releaseBadge).toContainText(/v\d+\.\d+\.\d+/);
+    await expect(releaseBadge).toContainText('AI Overhaul');
     await page.waitForTimeout(200);
     await page.screenshot({ path: 'e2e-out/title.png' });
 

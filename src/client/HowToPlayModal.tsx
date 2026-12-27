@@ -23,6 +23,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
           <section>
             <h3 style={{ margin: '0 0 4px', color: '#7dd3fc', fontSize: 14 }}>Turn Structure & Standard Limits</h3>
             <ul style={{ margin: 0, paddingLeft: 18 }}>
+              <li><strong>Mulligans:</strong> If your opening 7-card hand has no Basic Pokémon, it is revealed to your opponent, shuffled back, and redrawn until you have a Basic. After both players set up Active &amp; Bench, revealed mulligan hands are shown for verification and the player who took fewer mulligans may draw 1 extra card per net difference.</li>
               <li><strong>Turn 1 Restriction:</strong> The starting player cannot play a Supporter and cannot attack on Turn 1.</li>
               <li><strong>Per Turn:</strong> Attach 1 Energy from hand, play 1 Supporter, play 1 Stadium, retreat once, and play any number of Basics, Evolutions, Items, Tools, and Abilities.</li>
               <li><strong>Evolving:</strong> Not on Turn 1 or the turn a Pokémon enters play (unless <em>Forest of Vitality</em> is active for Grass Pokémon). Evolving cures Special Conditions.</li>

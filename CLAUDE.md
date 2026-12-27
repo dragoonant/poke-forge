@@ -1,6 +1,6 @@
 # Poke Forge — Agent Orientation
 
-- **Canonical KB:** `docs/knowledge-base/` (`dragoonant/tabletop-kb` submodule). Follow `rules.md` 1–35 and `gotchas.md`.
+- **Canonical KB:** `docs/knowledge-base/` (`dragoonant/tabletop-kb` submodule). Follow `rules.md` 1–42 and `gotchas.md`.
 - **Single decision owner:** `PLAN.md`. Do not duplicate decisions across docs.
 - **Privacy:** Credit `evilgouki`. Never write personal names, emails, or local home paths into tracked files.
 - **No Rule 23 words** in any image prompt or art doc.

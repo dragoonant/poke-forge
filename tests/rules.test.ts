@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DECKS_BY_ID, DECKS_LIST, validateDeckList } from '../src/data/index';
+import { DECKS_BY_ID, DECKS_LIST, getCard, validateDeckList } from '../src/data/index';
 import {
   apply,
   combat,
@@ -76,6 +76,151 @@ describe('Standard Rules Checklist (12-rules-test-checklist)', () => {
     expect(state.players[1].prizes.filter(Boolean).length).toBe(6);
     expect(state.players[0].active).not.toBeNull();
     expect(state.players[1].active).not.toBeNull();
+  });
+
+  it('R-SETUP-01b: reveals mulligan hands after Active/Bench setup for verification (opponent-only, tied, and asymmetric)', () => {
+    // 1 Basic + 59 Energy guarantees frequent mulligans; 4 Basics + 56 Energy keeps setups fast
+    const oneBasicDeck = [
+      { cardId: 'TWM-128', count: 1 }, // Dreepy (Basic)
+      { cardId: 'MEE-13', count: 59 },
+    ];
+    const allBasicDeck = [
+      { cardId: 'TWM-128', count: 4 },
+      { cardId: 'MEG-76', count: 4 },
+      { cardId: 'ASC-142', count: 4 },
+      { cardId: 'MEE-13', count: 48 },
+    ];
+
+    const makeMatch = (decks: [typeof oneBasicDeck, typeof oneBasicDeck], seed: number) =>
+      createMatch({
+        seed,
+        decks,
+        deckIds: ['d0', 'd1'],
+        deckNames: ['Deck 0', 'Deck 1'],
+        names: ['Player', 'Rival'],
+        difficulty: 'normal',
+        mode: 'quick',
+      });
+
+    // 1. Opponent-only mulligan: p0 = 0, p1 >= 1
+    let oppOnlySeed = -1;
+    for (let s = 1; s < 500; s++) {
+      const st = makeMatch([allBasicDeck, oneBasicDeck], s);
+      if (st.players[0].mulligans === 0 && st.players[1].mulligans >= 1) {
+        oppOnlySeed = s;
+        break;
+      }
+    }
+    expect(oppOnlySeed).toBeGreaterThan(0);
+
+    let st1 = makeMatch([allBasicDeck, oneBasicDeck], oppOnlySeed);
+    const expectedOppMulligans = st1.players[1].mulligans;
+    // Before setup finishes, Seat 0 starts at SETUP_ACTIVE and opponent's mulligan hand is NOT leaked in log yet
+    expect(view(st1, 0).pending?.kind).toBe('SETUP_ACTIVE');
+    expect(st1.log.some(ev => ev.kind === 'MULLIGAN')).toBe(false);
+
+    // Advance until Seat 0 reaches MULLIGAN_DRAW
+    let sawMulliganDraw = false;
+    while (st1.phase === 'setup') {
+      if (st1.pending?.kind === 'MULLIGAN_DRAW' && st1.pending.seat === 0) {
+        sawMulliganDraw = true;
+        expect(st1.pending.maxDraw).toBe(expectedOppMulligans);
+        expect(st1.pending.revealedHands.length).toBe(expectedOppMulligans);
+        for (const hand of st1.pending.revealedHands) {
+          expect(hand.length).toBe(7);
+          expect(hand.some(c => getCard(c.cardId).supertype === 'Pokemon' && getCard(c.cardId).stage === 'Basic')).toBe(false);
+        }
+        // Public MULLIGAN log is now emitted with revealed cards
+        expect(st1.log.some(ev => ev.kind === 'MULLIGAN' && ev.seat === 1)).toBe(true);
+        const handBefore = st1.players[0].hand.length;
+        const res = apply(st1, { type: 'MULLIGAN_DRAW', seat: 0, count: 1 });
+        expect(res.ok).toBe(true);
+        st1 = res.state;
+        expect(st1.players[0].hand.length).toBe(handBefore + 1 + (st1.activeSeat === 0 ? 1 : 0));
+        break;
+      }
+      const acts = legalActions(st1);
+      const pick = acts.find(a => a.type === 'SETUP_CONFIRM_BENCH') || acts[0];
+      const res = apply(st1, pick);
+      expect(res.ok).toBe(true);
+      st1 = res.state;
+    }
+    expect(sawMulliganDraw).toBe(true);
+    expect(st1.turn).toBe(1);
+    expect(replayTrace(makeTrace(st1)).ok).toBe(true);
+
+    // 2. Tied mulligans: p0 === p1 >= 1 (no bonus draws, but Seat 0 STILL sees own mulligan + opponent's revealed hand!)
+    let tiedSeed = -1;
+    for (let s = 1; s < 1000; s++) {
+      const st = makeMatch([oneBasicDeck, oneBasicDeck], s);
+      if (st.players[0].mulligans >= 1 && st.players[0].mulligans === st.players[1].mulligans) {
+        tiedSeed = s;
+        break;
+      }
+    }
+    expect(tiedSeed).toBeGreaterThan(0);
+
+    let st2 = makeMatch([oneBasicDeck, oneBasicDeck], tiedSeed);
+    const tiedCount = st2.players[0].mulligans;
+    // First pending for Seat 0 is own MULLIGAN_REVEAL
+    expect(st2.pending?.kind).toBe('MULLIGAN_REVEAL');
+    if (st2.pending?.kind === 'MULLIGAN_REVEAL') {
+      expect(st2.pending.seat).toBe(0);
+      expect(st2.pending.revealedSeat).toBe(0);
+      expect(st2.pending.revealedHands.length).toBe(tiedCount);
+    }
+
+    let sawOppRevealOnTie = false;
+    while (st2.phase === 'setup') {
+      if (st2.pending?.kind === 'MULLIGAN_REVEAL' && st2.pending.seat === 0 && st2.pending.revealedSeat === 1) {
+        sawOppRevealOnTie = true;
+        expect(st2.pending.revealedHands.length).toBe(tiedCount);
+        expect(st2.pending.ownMulligans).toBe(tiedCount);
+        expect(st2.pending.opponentMulligans).toBe(tiedCount);
+      }
+      const acts = legalActions(st2);
+      const pick = acts.find(a => a.type === 'SETUP_CONFIRM_BENCH') || acts[0];
+      const res = apply(st2, pick);
+      expect(res.ok).toBe(true);
+      st2 = res.state;
+    }
+    expect(sawOppRevealOnTie).toBe(true);
+    expect(st2.turn).toBe(1);
+    expect(replayTrace(makeTrace(st2)).ok).toBe(true);
+
+    // 3. Asymmetric where Seat 0 mulliganed MORE than Seat 1 (p0 > p1 >= 1): Seat 0 still inspects Seat 1's revealed hands
+    let asymSeed = -1;
+    for (let s = 1; s < 1000; s++) {
+      const st = makeMatch([oneBasicDeck, oneBasicDeck], s);
+      if (st.players[1].mulligans >= 1 && st.players[0].mulligans > st.players[1].mulligans) {
+        asymSeed = s;
+        break;
+      }
+    }
+    expect(asymSeed).toBeGreaterThan(0);
+
+    let st3 = makeMatch([oneBasicDeck, oneBasicDeck], asymSeed);
+    const oppCount3 = st3.players[1].mulligans;
+    let sawOppRevealBeforeOppDraw = false;
+    let sawOppDraw = false;
+    while (st3.phase === 'setup') {
+      if (st3.pending?.kind === 'MULLIGAN_REVEAL' && st3.pending.seat === 0 && st3.pending.revealedSeat === 1) {
+        sawOppRevealBeforeOppDraw = true;
+        expect(st3.pending.revealedHands.length).toBe(oppCount3);
+      }
+      if (st3.pending?.kind === 'MULLIGAN_DRAW' && st3.pending.seat === 1) {
+        sawOppDraw = true;
+      }
+      const acts = legalActions(st3);
+      const pick = acts.find(a => a.type === 'SETUP_CONFIRM_BENCH') || acts[0];
+      const res = apply(st3, pick);
+      expect(res.ok).toBe(true);
+      st3 = res.state;
+    }
+    expect(sawOppRevealBeforeOppDraw).toBe(true);
+    expect(sawOppDraw).toBe(true);
+    expect(st3.turn).toBe(1);
+    expect(replayTrace(makeTrace(st3)).ok).toBe(true);
   });
 
   it('R-TURN-01: Turn 1 player cannot play a Supporter and cannot attack', () => {

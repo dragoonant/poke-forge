@@ -84,6 +84,9 @@ function createPlayerState(
     active: null,
     bench: [null, null, null, null, null],
     mulligans: 0,
+    mulliganHands: [],
+    ownMulliganAck: true,
+    oppMulliganAck: true,
     setupReady: false,
     koLastOpponentTurn: false,
     attachedEnergyThisTurn: false,
@@ -107,6 +110,8 @@ function dealOpeningHandWithMulligans(state: GameState, seat: Seat): void {
     });
     if (hasBasic) return;
     p.mulligans++;
+    // Use display-only snapshot UIDs so revealed mulligan hands never leak live card UIDs after reshuffle
+    p.mulliganHands.push(p.hand.map((c, idx) => ({ ...c, uid: `mull-${seat}-${p.mulligans}-${idx}` })));
     p.deck.push(...p.hand);
     p.hand = [];
   }
@@ -153,14 +158,12 @@ export function createMatch(config: MatchConfig): GameState {
   dealOpeningHandWithMulligans(state, 0);
   dealOpeningHandWithMulligans(state, 1);
 
-  if (p0.mulligans > 0) {
-    emit(state, 0, 'MULLIGAN', `${p0.name} took ${p0.mulligans} mulligan${p0.mulligans === 1 ? '' : 's'}.`, { count: p0.mulligans });
-  }
-  if (p1.mulligans > 0) {
-    emit(state, 1, 'MULLIGAN', `${p1.name} took ${p1.mulligans} mulligan${p1.mulligans === 1 ? '' : 's'}.`, { count: p1.mulligans });
-  }
+  p0.ownMulliganAck = p0.mulligans === 0;
+  p1.ownMulliganAck = p1.mulligans === 0;
+  p0.oppMulliganAck = p1.mulligans === 0;
+  p1.oppMulliganAck = p0.mulligans === 0;
 
-  openSetupActive(state, 0);
+  finishSetupIfReady(state);
   return state;
 }
 
@@ -178,31 +181,164 @@ function openSetupActive(state: GameState, seat: Seat): void {
   };
 }
 
+function emitMulliganRevealLogs(state: GameState): void {
+  for (const s of [0, 1] as Seat[]) {
+    const p = state.players[s];
+    if (p.mulligans <= 0) continue;
+    if (state.log.some(ev => ev.kind === 'MULLIGAN' && ev.seat === s)) continue;
+    const hands = p.mulliganHands ?? [];
+    const summary = hands
+      .map((h, i) => {
+        const names = h.map(c => getCard(c.cardId).name).join(', ');
+        return hands.length > 1 ? `Hand #${i + 1}: ${names}` : names;
+      })
+      .join(' | ');
+    emit(
+      state,
+      s,
+      'MULLIGAN',
+      summary
+        ? `${p.name} took ${p.mulligans} mulligan${p.mulligans === 1 ? '' : 's'} (no Basic Pokémon). Revealed: ${summary}.`
+        : `${p.name} took ${p.mulligans} mulligan${p.mulligans === 1 ? '' : 's'}.`,
+      {
+        count: p.mulligans,
+        revealedHands: hands.map(h => h.map(c => c.cardId)),
+      }
+    );
+  }
+}
+
 function finishSetupIfReady(state: GameState): void {
-  if (!state.players[0].setupReady) {
+  const p0 = state.players[0];
+  const p1 = state.players[1];
+
+  if (p0.ownMulliganAck === false && (p0.mulliganHands?.length ?? 0) > 0) {
+    state.pending = {
+      kind: 'MULLIGAN_REVEAL',
+      seat: 0,
+      revealedSeat: 0,
+      prompt: `${p0.name}: No Basic Pokémon — ${p0.mulligans} Mulligan${p0.mulligans === 1 ? '' : 's'} Redrawn`,
+      revealedHands: structuredClone(p0.mulliganHands),
+      ownMulligans: p0.mulligans,
+      opponentMulligans: 0,
+    };
+    return;
+  }
+  if (!p0.setupReady) {
     openSetupActive(state, 0);
     return;
   }
-  if (!state.players[1].setupReady) {
+  if (p1.ownMulliganAck === false && (p1.mulliganHands?.length ?? 0) > 0) {
+    state.pending = {
+      kind: 'MULLIGAN_REVEAL',
+      seat: 1,
+      revealedSeat: 1,
+      prompt: `${p1.name}: No Basic Pokémon — ${p1.mulligans} Mulligan${p1.mulligans === 1 ? '' : 's'} Redrawn`,
+      revealedHands: structuredClone(p1.mulliganHands),
+      ownMulligans: p1.mulligans,
+      opponentMulligans: 0,
+    };
+    return;
+  }
+  if (!p1.setupReady) {
     openSetupActive(state, 1);
     return;
   }
 
-  // Mulligan bonus draws (net difference)
-  const diff = state.players[0].mulligans - state.players[1].mulligans;
-  if (diff !== 0) {
-    const drawSeat: Seat = diff > 0 ? 1 : 0;
+  // Both players have set up their Active & Bench face-down.
+  // Now reveal mulligan hands publicly and resolve net mulligan bonus draws.
+  emitMulliganRevealLogs(state);
+
+  const diff = p0.mulligans - p1.mulligans;
+  if (diff < 0) {
+    if (p1.oppMulliganAck === false && (p0.mulliganHands?.length ?? 0) > 0) {
+      state.pending = {
+        kind: 'MULLIGAN_REVEAL',
+        seat: 1,
+        revealedSeat: 0,
+        prompt: `${p1.name}: ${p0.name}'s Revealed Mulligan Hand${p0.mulligans === 1 ? '' : 's'}`,
+        revealedHands: structuredClone(p0.mulliganHands),
+        ownMulligans: p1.mulligans,
+        opponentMulligans: p0.mulligans,
+      };
+      return;
+    }
     const maxDraw = Math.abs(diff);
-    state.players[0].mulligans = 0;
-    state.players[1].mulligans = 0;
+    const ownMulligans = p0.mulligans;
+    const opponentMulligans = p1.mulligans;
+    p0.mulligans = 0;
+    p1.mulligans = 0;
+    p0.oppMulliganAck = true;
     state.pending = {
       kind: 'MULLIGAN_DRAW',
-      seat: drawSeat,
-      prompt: `${state.players[drawSeat].name}: Opponent mulliganed. Draw up to ${maxDraw} extra card${maxDraw === 1 ? '' : 's'}?`,
+      seat: 0,
+      prompt: `${p0.name}: ${p1.name} Mulliganed — Draw up to ${maxDraw} Extra Card${maxDraw === 1 ? '' : 's'}?`,
       maxDraw,
+      revealedHands: structuredClone(p1.mulliganHands ?? []),
+      ownMulligans,
+      opponentMulligans,
     };
     return;
   }
+
+  if (diff > 0) {
+    if (p0.oppMulliganAck === false && (p1.mulliganHands?.length ?? 0) > 0) {
+      state.pending = {
+        kind: 'MULLIGAN_REVEAL',
+        seat: 0,
+        revealedSeat: 1,
+        prompt: `${p0.name}: ${p1.name}'s Revealed Mulligan Hand${p1.mulligans === 1 ? '' : 's'}`,
+        revealedHands: structuredClone(p1.mulliganHands),
+        ownMulligans: p0.mulligans,
+        opponentMulligans: p1.mulligans,
+      };
+      return;
+    }
+    const maxDraw = diff;
+    const ownMulligans = p1.mulligans;
+    const opponentMulligans = p0.mulligans;
+    p0.mulligans = 0;
+    p1.mulligans = 0;
+    p1.oppMulliganAck = true;
+    state.pending = {
+      kind: 'MULLIGAN_DRAW',
+      seat: 1,
+      prompt: `${p1.name}: ${p0.name} Mulliganed — Draw up to ${maxDraw} Extra Card${maxDraw === 1 ? '' : 's'}?`,
+      maxDraw,
+      revealedHands: structuredClone(p0.mulliganHands ?? []),
+      ownMulligans,
+      opponentMulligans,
+    };
+    return;
+  }
+
+  // diff === 0: if both players took an equal number of mulligans (> 0), both still inspect each other's revealed hands
+  if (p0.oppMulliganAck === false && (p1.mulliganHands?.length ?? 0) > 0) {
+    state.pending = {
+      kind: 'MULLIGAN_REVEAL',
+      seat: 0,
+      revealedSeat: 1,
+      prompt: `${p0.name}: ${p1.name}'s Revealed Mulligan Hand${p1.mulligans === 1 ? '' : 's'}`,
+      revealedHands: structuredClone(p1.mulliganHands),
+      ownMulligans: p0.mulligans,
+      opponentMulligans: p1.mulligans,
+    };
+    return;
+  }
+  if (p1.oppMulliganAck === false && (p0.mulliganHands?.length ?? 0) > 0) {
+    state.pending = {
+      kind: 'MULLIGAN_REVEAL',
+      seat: 1,
+      revealedSeat: 0,
+      prompt: `${p1.name}: ${p0.name}'s Revealed Mulligan Hand${p0.mulligans === 1 ? '' : 's'}`,
+      revealedHands: structuredClone(p0.mulliganHands),
+      ownMulligans: p1.mulligans,
+      opponentMulligans: p0.mulligans,
+    };
+    return;
+  }
+  p0.mulligans = 0;
+  p1.mulligans = 0;
 
   // Set 6 Prize cards face down for each player
   for (const s of [0, 1] as Seat[]) {
@@ -419,6 +555,8 @@ export function legalActions(state: GameState, seat?: Seat): PlayerAction[] {
         }
         return acts;
       }
+      case 'MULLIGAN_REVEAL':
+        return [{ type: 'MULLIGAN_ACK', seat: s }];
       case 'MULLIGAN_DRAW': {
         const acts: PlayerAction[] = [];
         for (let count = 0; count <= pend.maxDraw; count++) {
@@ -638,10 +776,25 @@ export function apply(prevState: GameState, action: PlayerAction): ApplyResult {
         }
         break;
       }
+      case 'MULLIGAN_REVEAL': {
+        if (action.type !== 'MULLIGAN_ACK') return fail('Must acknowledge revealed mulligan hand.');
+        if (pend.revealedSeat === s) {
+          state.players[s].ownMulliganAck = true;
+        } else {
+          state.players[s].oppMulliganAck = true;
+        }
+        state.pending = null;
+        finishSetupIfReady(state);
+        break;
+      }
       case 'MULLIGAN_DRAW': {
         if (action.type !== 'MULLIGAN_DRAW') return fail('Must choose mulligan draw count.');
         if (action.count < 0 || action.count > pend.maxDraw) return fail('Invalid mulligan draw count.');
-        if (action.count > 0) drawCards(state, s, action.count);
+        if (action.count > 0) {
+          drawCards(state, s, action.count);
+        } else {
+          emit(state, s, 'DRAW', `${state.players[s].name} chose to draw 0 extra cards from mulligan.`, { count: 0 });
+        }
         state.pending = null;
         finishSetupIfReady(state);
         break;

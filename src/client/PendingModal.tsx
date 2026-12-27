@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getCard } from '../data/index';
 import { CardFace } from './CardFace';
 import type { ZoomSource } from './CardZoom';
-import type { GameState, PendingDecision, PlayerAction, PokemonInPlay } from '../engine/types';
+import type { CardInstance, GameState, PendingDecision, PlayerAction, PokemonInPlay } from '../engine/types';
 import { query } from '../engine/index';
 
 interface PendingModalProps {
@@ -43,6 +43,39 @@ export const PendingModal: React.FC<PendingModalProps> = ({ state, pending, onAc
   }
 
   const s = pending.seat;
+  const oppSeat = query.otherSeat(s);
+  const oppName = state.players[oppSeat].name;
+
+  const renderRevealedMulliganHands = (hands: CardInstance[][], ownerLabel: string) => {
+    if (hands.length === 0) return null;
+    return (
+      <div className="pf-mulligan-list" data-testid="mulligan-revealed-hands">
+        {hands.map((hand, handIdx) => (
+          <div key={handIdx} className="pf-mulligan-hand" data-testid="mulligan-revealed-hand">
+            <div className="pf-mulligan-hand-head">
+              <span>
+                {hands.length === 1
+                  ? `${ownerLabel} Mulligan Hand`
+                  : `${ownerLabel} Mulligan #${handIdx + 1}`}
+              </span>
+              <span className="pf-mulligan-badge">0 Basic Pokémon · {hand.length} Cards</span>
+            </div>
+            <div className="pf-mulligan-grid">
+              {hand.map((c, cardIdx) => (
+                <div key={`${handIdx}-${c.uid}-${cardIdx}`} className="pf-mulligan-card">
+                  <CardFace
+                    cardId={c.cardId}
+                    onHoverEnter={(id, r, m, src) => onHoverZoom(id, r, m, undefined, src)}
+                    onHoverLeave={onHoverLeave}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  };
 
   const toggleUid = (uid: string, max: number) => {
     setSelectedUids(prev => {
@@ -121,19 +154,54 @@ export const PendingModal: React.FC<PendingModalProps> = ({ state, pending, onAc
       break;
     }
 
-    case 'MULLIGAN_DRAW': {
+    case 'MULLIGAN_REVEAL': {
+      const isOwn = pending.revealedSeat === s;
+      const revealedHands = pending.revealedHands ?? [];
+      const ownerLabel = isOwn ? 'Your' : `${oppName}'s`;
+      const netOppDraw = Math.max(0, pending.ownMulligans - pending.opponentMulligans);
+      const summaryText = isOwn
+        ? `Your opening hand had no Basic Pokémon, so it was revealed, shuffled back, and redrawn (${pending.ownMulligans} mulligan${pending.ownMulligans === 1 ? '' : 's'}). After setup, ${oppName} may draw up to ${pending.ownMulligans} extra card${pending.ownMulligans === 1 ? '' : 's'} (offset by any mulligans they take).`
+        : pending.ownMulligans === pending.opponentMulligans
+          ? `${oppName} took ${pending.opponentMulligans} mulligan${pending.opponentMulligans === 1 ? '' : 's'}, matching your ${pending.ownMulligans} — mulligans cancel out, so neither player draws extra cards. Inspect their revealed hand${revealedHands.length === 1 ? '' : 's'} below:`
+          : `${oppName} took ${pending.opponentMulligans} mulligan${pending.opponentMulligans === 1 ? '' : 's'} vs. your ${pending.ownMulligans} — ${oppName} may draw up to ${netOppDraw} extra card${netOppDraw === 1 ? '' : 's'}. Inspect their revealed hand${revealedHands.length === 1 ? '' : 's'} below:`;
+
       body = (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-          {Array.from({ length: pending.maxDraw + 1 }, (_, n) => (
-            <button
-              key={n}
-              type="button"
-              className={`pf-btn ${n === pending.maxDraw ? 'pf-btn-primary' : ''}`}
-              onClick={() => onAction({ type: 'MULLIGAN_DRAW', seat: s, count: n })}
-            >
-              {n === 0 ? 'Draw 0 Extra Cards' : `Draw ${n} Extra Card${n === 1 ? '' : 's'}`}
-            </button>
-          ))}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <p className="pf-mulligan-note">{summaryText}</p>
+          {renderRevealedMulliganHands(revealedHands, ownerLabel)}
+        </div>
+      );
+      canConfirm = true;
+      confirmLabel = isOwn ? 'Continue to Setup' : 'Continue to Match';
+      onConfirm = () => onAction({ type: 'MULLIGAN_ACK', seat: s });
+      break;
+    }
+
+    case 'MULLIGAN_DRAW': {
+      const revealedHands = pending.revealedHands ?? [];
+      const ownMulligans = pending.ownMulligans ?? 0;
+      const oppMulligans = pending.opponentMulligans ?? pending.maxDraw;
+      const summaryText =
+        ownMulligans > 0
+          ? `${oppName} took ${oppMulligans} mulligan${oppMulligans === 1 ? '' : 's'} vs. your ${ownMulligans}. Verify their revealed hand${revealedHands.length === 1 ? '' : 's'} below, then choose how many extra cards to draw (up to ${pending.maxDraw}):`
+          : `${oppName} had no Basic Pokémon and took ${oppMulligans} mulligan${oppMulligans === 1 ? '' : 's'}. Verify their revealed hand${revealedHands.length === 1 ? '' : 's'} below, then choose how many extra cards to draw (up to ${pending.maxDraw}):`;
+
+      body = (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <p className="pf-mulligan-note">{summaryText}</p>
+          {renderRevealedMulliganHands(revealedHands, `${oppName}'s`)}
+          <div className="pf-mulligan-actions">
+            {Array.from({ length: pending.maxDraw + 1 }, (_, n) => (
+              <button
+                key={n}
+                type="button"
+                className={`pf-btn ${n === pending.maxDraw ? 'pf-btn-primary' : ''}`}
+                onClick={() => onAction({ type: 'MULLIGAN_DRAW', seat: s, count: n })}
+              >
+                {n === 0 ? 'Draw 0 Extra Cards' : `Draw ${n} Extra Card${n === 1 ? '' : 's'}`}
+              </button>
+            ))}
+          </div>
         </div>
       );
       break;

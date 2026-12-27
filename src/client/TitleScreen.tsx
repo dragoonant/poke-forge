@@ -3,6 +3,7 @@ import { STADIUM_ART_MANIFEST } from './artManifest';
 import { CardFace } from './CardFace';
 import { EnergyIcon } from './EnergyIcon';
 import { TITLE_VIDEOS } from './titleVideos';
+import { RELEASE } from '../release';
 import type { ZoomSource } from './CardZoom';
 import type { CupState, EnergyType, PokemonInPlay } from '../engine/types';
 import type { SaveEnvelope, UserPrefs } from './storage';
@@ -194,7 +195,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 <h1 className="pf-title-wordmark pf-poke-wordmark" data-text="POKE FORGE">
                   POKE FORGE
                 </h1>
-                <div className="pf-logo-tagline">POKÉMON TCG CHAMPIONSHIP SIMULATOR</div>
+                <div className="pf-logo-meta-row">
+                  <div className="pf-logo-tagline">POKÉMON TCG CHAMPIONSHIP SIMULATOR</div>
+                  <div className="pf-release-badge" data-testid="release-version-badge">
+                    <span className="pf-release-ver">v{RELEASE.version}</span>
+                    <span className="pf-release-sep" aria-hidden="true">·</span>
+                    <span className="pf-release-title">{RELEASE.title}</span>
+                  </div>
+                </div>
               </div>
 
               <div className="pf-energy-strip" aria-hidden="true">
