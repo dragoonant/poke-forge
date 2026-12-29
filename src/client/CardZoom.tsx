@@ -10,9 +10,16 @@ export type ZoomSource = 'hover' | 'touch-hold';
 export interface ZoomState {
   cardId: string;
   rect: DOMRect;
+  pointerX?: number;
+  pointerY?: number;
   pokemon?: PokemonInPlay;
   maxHp?: number;
   source?: ZoomSource;
+}
+
+let lastZoomPointer: { x: number; y: number; ts: number } | null = null;
+export function recordZoomPointer(x: number, y: number): void {
+  lastZoomPointer = { x, y, ts: Date.now() };
 }
 
 interface CardZoomProps {
@@ -38,30 +45,74 @@ export const CardZoom: React.FC<CardZoomProps> = ({ zoom }) => {
   const W = Math.min(290, vw - 20);
   const estH = Math.min(398, vh - 20);
 
-  let left = zoom.rect.left + zoom.rect.width / 2 - W / 2;
-  let top = zoom.rect.top > vh * 0.52 ? zoom.rect.bottom - estH : zoom.rect.top;
+  // Rule 43: ALWAYS place zoomed card AWAY from the mouse cursor or finger so pointer NEVER blocks card text!
+  const recentPtr = lastZoomPointer && Date.now() - lastZoomPointer.ts < 2000 ? lastZoomPointer : null;
+  const px = zoom.pointerX ?? recentPtr?.x ?? (zoom.rect.left + zoom.rect.width / 2);
+  const py = zoom.pointerY ?? recentPtr?.y ?? (zoom.rect.top + zoom.rect.height / 2);
+  const pad = 10;
+  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+  let left = pad;
+  let top = pad;
 
   if (zoom.source === 'touch-hold') {
-    if (zoom.rect.top > vh * 0.52) {
-      // Bottom/hand cards: place above the held card so the finger stays clear
-      top = zoom.rect.top - estH - 12;
-    } else if (zoom.rect.right + 14 + W <= vw - 10) {
-      // Enough room to the right of the held card
-      left = zoom.rect.right + 14;
-      top = zoom.rect.top + zoom.rect.height / 2 - estH / 2;
-    } else if (zoom.rect.left - 14 - W >= 10) {
-      // Enough room to the left of the held card
-      left = zoom.rect.left - 14 - W;
-      top = zoom.rect.top + zoom.rect.height / 2 - estH / 2;
-    } else if (zoom.rect.top >= estH + 20) {
-      top = zoom.rect.top - estH - 12;
+    const aboveTop = Math.min(zoom.rect.top, py - 42) - estH - 14;
+    const belowTop = Math.max(zoom.rect.bottom, py + 48) + 14;
+    if (aboveTop >= pad) {
+      top = aboveTop;
+      left = clamp(zoom.rect.left + zoom.rect.width / 2 - W / 2, pad, vw - W - pad);
+    } else if (belowTop + estH + pad <= vh) {
+      top = belowTop;
+      left = clamp(zoom.rect.left + zoom.rect.width / 2 - W / 2, pad, vw - W - pad);
     } else {
-      top = zoom.rect.bottom + 12;
+      left = px < vw / 2 ? vw - W - pad : pad;
+      top = clamp(vh / 2 - estH / 2, pad, vh - estH - pad);
+    }
+  } else {
+    const gutter = 22;
+    const rightLeft = Math.max(zoom.rect.right + gutter, px + 26);
+    const leftLeft = Math.min(zoom.rect.left - gutter, px - 26) - W;
+    const aboveTop = Math.min(zoom.rect.top - 16, py - 26) - estH;
+    const belowTop = Math.max(zoom.rect.bottom + 16, py + 26);
+    const centeredTop = clamp(zoom.rect.top + zoom.rect.height / 2 - estH / 2, pad, vh - estH - pad);
+
+    if (zoom.rect.top > vh * 0.65 && aboveTop >= pad) {
+      top = aboveTop;
+      left = clamp(zoom.rect.left + zoom.rect.width / 2 - W / 2, pad, vw - W - pad);
+    } else if (px < vw / 2 && rightLeft + W + pad <= vw) {
+      left = rightLeft;
+      top = centeredTop;
+    } else if (px >= vw / 2 && leftLeft >= pad) {
+      left = leftLeft;
+      top = centeredTop;
+    } else if (rightLeft + W + pad <= vw) {
+      left = rightLeft;
+      top = centeredTop;
+    } else if (leftLeft >= pad) {
+      left = leftLeft;
+      top = centeredTop;
+    } else if (aboveTop >= pad) {
+      top = aboveTop;
+      left = clamp(zoom.rect.left + zoom.rect.width / 2 - W / 2, pad, vw - W - pad);
+    } else if (belowTop + estH + pad <= vh) {
+      top = belowTop;
+      left = clamp(zoom.rect.left + zoom.rect.width / 2 - W / 2, pad, vw - W - pad);
+    } else {
+      left = px < vw / 2 ? vw - W - pad : pad;
+      top = py < vh / 2 ? vh - estH - pad : pad;
     }
   }
 
-  left = Math.max(10, Math.min(vw - W - 10, left));
-  top = Math.max(10, Math.min(vh - estH - 10, top));
+  left = clamp(left, pad, Math.max(pad, vw - W - pad));
+  top = clamp(top, pad, Math.max(pad, vh - estH - pad));
+
+  // Hard Rule 43 guarantee: never let pointer fall inside zoom box when viewport has room on opposite side
+  if (px >= left - 8 && px <= left + W + 8 && py >= top - 8 && py <= top + estH + 8) {
+    left = vw - W - pad - px > px - pad ? Math.max(pad, vw - W - pad) : pad;
+    if (px >= left - 8 && px <= left + W + 8 && py >= top - 8 && py <= top + estH + 8) {
+      top = py < vh / 2 ? Math.max(pad, vh - estH - pad) : pad;
+    }
+  }
 
   return (
     <div

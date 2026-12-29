@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { getCard } from '../data/index';
 import { getCardArtUrl } from './artManifest';
-import type { ZoomSource } from './CardZoom';
+import { recordZoomPointer, type ZoomSource } from './CardZoom';
 import { EnergyIcon } from './EnergyIcon';
 import { getTypePalette } from './typeTheme';
 import type { PokemonInPlay } from '../engine/types';
@@ -174,12 +174,14 @@ export const CardFace: React.FC<CardFaceProps> = ({
           holdTimerRef.current = window.setTimeout(() => {
             holdTimerRef.current = null;
             holdActiveRef.current = true;
+            recordZoomPointer(startX, startY);
             onHoverEnter(cardId, targetEl.getBoundingClientRect(), pokemon, 'touch-hold');
           }, TOUCH_HOLD_MS);
         }
       }}
       onPointerEnter={e => {
         if (e.pointerType === 'mouse' && onHoverEnter && !disableZoom) {
+          recordZoomPointer(e.clientX, e.clientY);
           onHoverEnter(cardId, e.currentTarget.getBoundingClientRect(), pokemon, 'hover');
         }
       }}
